@@ -13,40 +13,29 @@ namespace RentHousing
             bool running = true;
             while (running)
             {
-                Console.WriteLine("=== Оренда житла ===");
-                Console.WriteLine("1 — довідка про програму та сутність");
-                Console.WriteLine("2 — розрахунок вартості оренди за площею (табулювання)");
-                Console.WriteLine("3 — звіт за районами та кімнатами (таблиця на два входи)");
-                Console.WriteLine("0 — вихід");
-                Console.Write("Ваш вибір: ");
-
+                ShowMenu();
                 string choice = Console.ReadLine();
                 Console.WriteLine();
 
                 switch (choice)
                 {
-                    case "1":
-                        ShowAbout();
-                        Pause();
-                        break;
-                    case "2":
-                        ShowRentTabulation();
-                        Pause();
-                        break;
-                    case "3":
-                        ShowDistrictsRoomsTable();
-                        Pause();
-                        break;
-                    case "0":
-                        running = false;
-                        Console.WriteLine("Роботу завершено. До побачення!");
-                        break;
-                    default:
-                        Console.WriteLine("Помилка: немає такого пункту меню. Спробуйте ще раз.");
-                        Pause();
-                        break;
+                    case "1": ShowAbout(); Pause(); break;
+                    case "2": ShowRentTabulation(); Pause(); break;
+                    case "3": ShowDistrictsRoomsTable(); Pause(); break;
+                    case "0": running = false; Console.WriteLine("Роботу завершено. До побачення!"); break;
+                    default: Console.WriteLine("Помилка: немає такого пункту меню. Спробуйте ще раз."); Pause(); break;
                 }
             }
+        }
+
+        static void ShowMenu()
+        {
+            Console.WriteLine("=== Оренда житла ===");
+            Console.WriteLine("1 — довідка про програму та сутність");
+            Console.WriteLine("2 — розрахунок вартості оренди за площею (табулювання)");
+            Console.WriteLine("3 — звіт за районами та кімнатами (таблиця на два входи)");
+            Console.WriteLine("0 — вихід");
+            Console.Write("Ваш вибір: ");
         }
 
         static void Pause()
