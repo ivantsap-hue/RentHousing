@@ -1,4 +1,6 @@
 ﻿using System;
+using System.Globalization;
+using System.IO;
 using System.Text;
 
 namespace RentHousing
@@ -9,6 +11,8 @@ namespace RentHousing
         {
             Console.OutputEncoding = Encoding.UTF8;
             Console.InputEncoding = Encoding.UTF8;
+
+            Console.WriteLine($"Каталог даних: {AppContext.BaseDirectory}\n");
 
             const int Cap = 100, DistCap = 20, UserCap = 50;
             int[] ids = new int[Cap], rooms = new int[Cap], floors = new int[Cap], districtIds = new int[Cap];
@@ -34,7 +38,7 @@ namespace RentHousing
             while (appRunning)
             {
                 Console.WriteLine("=== Оренда житла — Вхід у систему ===");
-                Console.WriteLine("1 — увійти | 2 — зареєструватися | 3 — дослід кодів UTF-8 | 0 — вихід");
+                Console.WriteLine("1 — увійти | 2 — зареєструватися | 3 — дослід UTF-8 | 0 — вихід");
                 Console.Write("Вибір: ");
                 string authCh = Normalize(Console.ReadLine());
                 Console.WriteLine();
@@ -53,6 +57,33 @@ namespace RentHousing
             }
         }
 
+        static string PathTo(string name) => Path.Combine(AppContext.BaseDirectory, name);
+
+        static bool SaveListings(int[] ids, string[] addr, int[] rm, double[] ar, int[] fl, double[] pr, DateTime[] dt, bool[] rn, int[] dId, int cnt)
+        {
+            string path = PathTo("listings.txt");
+            string[] lines = new string[cnt];
+            for (int i = 0; i < cnt; i++)
+            {
+                lines[i] = ids[i] + ";" + addr[i] + ";" + rm[i] + ";"
+                         + ar[i].ToString(CultureInfo.InvariantCulture) + ";" + fl[i] + ";"
+                         + pr[i].ToString(CultureInfo.InvariantCulture) + ";"
+                         + dt[i].ToString("dd.MM.yyyy", CultureInfo.InvariantCulture) + ";"
+                         + rn[i] + ";" + dId[i];
+            }
+            try
+            {
+                File.WriteAllLines(path, lines, Encoding.UTF8);
+                Console.WriteLine($"Збережено оголошень: {cnt}.");
+                return true;
+            }
+            catch (IOException e)
+            {
+                Console.WriteLine($"Не вдалося зберегти listings.txt: {e.Message}");
+                return false;
+            }
+        }
+
         static bool IsAdmin(string role) => role == "адміністратор";
 
         static void RunSessionMenu(string role, int uIdx, int[] hashes, int[] ids, string[] addr, int[] rm, double[] ar, int[] fl, double[] pr, DateTime[] dt, bool[] rn, int[] dId,
@@ -63,11 +94,11 @@ namespace RentHousing
             {
                 if (IsAdmin(role))
                 {
-                    Console.WriteLine("=== Меню адміністратора ===\n1 — усі оголошення | 2 — додати | 3 — пошук | 4 — змінити | 5 — видалити\n6 — зведена таблиця | 7 — довідник районів | 8 — підсумки | 9 — тест-дані\n10 — змінити пароль | 0 — вийти з акаунту");
+                    Console.WriteLine("=== Меню адміністратора ===\n1 — усі | 2 — додати | 3 — пошук | 4 — змінити | 5 — видалити\n6 — зведена | 7 — зберегти у файл | 8 — довідник | 9 — підсумки | 10 — тест-дані | 11 — пароль | 0 — вихід");
                 }
                 else
                 {
-                    Console.WriteLine("=== Меню користувача ===\n1 — усі оголошення | 2 — пошук | 3 — зведена таблиця | 4 — змінити пароль | 0 — вийти з акаунту");
+                    Console.WriteLine("=== Меню користувача ===\n1 — усі | 2 — пошук | 3 — зведена | 4 — змінити пароль | 0 — вихід");
                 }
 
                 Console.Write("Вибір: ");
@@ -96,10 +127,11 @@ namespace RentHousing
                         case "4": EditListing(role, ids, addr, pr, cnt); Pause(); break;
                         case "5": DeleteListing(role, ids, addr, rm, ar, fl, pr, dt, rn, dId, ref cnt); Pause(); break;
                         case "6": RunPivot(dId, rm, pr, cnt, dIds, dNames, dCnt); Pause(); break;
-                        case "7": ManageDistricts(role, dIds, dNames, dAct, ref dCnt, ref nextD, dCap); Pause(); break;
-                        case "8": ShowSummary(ids, pr, ar, cnt); Pause(); break;
-                        case "9": SeedAll(role, ids, addr, rm, ar, fl, pr, dt, rn, dId, ref cnt, ref nextId, cap, dIds, dNames, dAct, ref dCnt, ref nextD, dCap); Pause(); break;
-                        case "10": ChangePassword(uIdx, hashes); Pause(); break;
+                        case "7": SaveListings(ids, addr, rm, ar, fl, pr, dt, rn, dId, cnt); Pause(); break;
+                        case "8": ManageDistricts(role, dIds, dNames, dAct, ref dCnt, ref nextD, dCap); Pause(); break;
+                        case "9": ShowSummary(ids, pr, ar, cnt); Pause(); break;
+                        case "10": SeedAll(role, ids, addr, rm, ar, fl, pr, dt, rn, dId, ref cnt, ref nextId, cap, dIds, dNames, dAct, ref dCnt, ref nextD, dCap); Pause(); break;
+                        case "11": ChangePassword(uIdx, hashes); Pause(); break;
                         case "0": loggedIn = false; Console.Clear(); break;
                         default: Console.WriteLine("Невідомий пункт."); Pause(); break;
                     }
@@ -109,17 +141,10 @@ namespace RentHousing
 
         static void ChangePassword(int uIdx, int[] hashes)
         {
-            string oldPass = ReadPassword("Поточний пароль: ");
-            if (PasswordHash(oldPass) != hashes[uIdx]) { Console.WriteLine("Помилка: неправильний поточний пароль."); return; }
-
-            string newPass1 = ReadPassword("Новий пароль (мін. 4 символи): ");
-            if (newPass1.Length < 4) { Console.WriteLine("Пароль закороткий."); return; }
-
-            string newPass2 = ReadPassword("Повторіть новий пароль: ");
-            if (newPass1 != newPass2) { Console.WriteLine("Помилка: нові паролі не збігаються."); return; }
-
-            hashes[uIdx] = PasswordHash(newPass1);
-            Console.WriteLine("Пароль успішно змінено.");
+            if (PasswordHash(ReadPassword("Поточний пароль: ")) != hashes[uIdx]) { Console.WriteLine("Неправильний поточний пароль."); return; }
+            string p1 = ReadPassword("Новий пароль (мін. 4): "); if (p1.Length < 4) return;
+            if (p1 != ReadPassword("Повторіть пароль: ")) { Console.WriteLine("Не збігаються."); return; }
+            hashes[uIdx] = PasswordHash(p1); Console.WriteLine("Пароль змінено.");
         }
 
         static void EnsureDefaultAdmin(int[] uIds, string[] logins, int[] hashes, string[] names, string[] roles, bool[] act, ref int uCnt, ref int nextU)
@@ -146,34 +171,29 @@ namespace RentHousing
         static bool RegisterUser(int[] uIds, string[] logins, int[] hashes, string[] names, string[] roles, bool[] act, ref int uCnt, ref int nextU, int cap)
         {
             if (uCnt == cap) return false;
-            string login = ReadText("Логін (3–20 символів): ", 3, 20);
-            for (int i = 0; i < uCnt; i++) if (logins[i].Equals(login, StringComparison.OrdinalIgnoreCase)) { Console.WriteLine("Логін зайнятий.\n"); return false; }
-            string pass = ReadPassword("Пароль (мін. 4 символи): ");
-            if (pass.Length < 4) { Console.WriteLine("Пароль закороткий.\n"); return false; }
-            string name = ReadText("Прізвище та ім'я: ", 2, 40);
-            uIds[uCnt] = nextU++; logins[uCnt] = login; hashes[uCnt] = PasswordHash(pass); names[uCnt] = name; roles[uCnt] = "користувач"; act[uCnt] = true; uCnt++;
-            Console.WriteLine($"Користувача «{login}» створено.\n"); return true;
+            string login = ReadText("Логін (3–20): ", 3, 20);
+            for (int i = 0; i < uCnt; i++) if (logins[i].Equals(login, StringComparison.OrdinalIgnoreCase)) { Console.WriteLine("Зайнятий.\n"); return false; }
+            string pass = ReadPassword("Пароль (мін. 4): "); if (pass.Length < 4) return false;
+            uIds[uCnt] = nextU++; logins[uCnt] = login; hashes[uCnt] = PasswordHash(pass); names[uCnt] = ReadText("ПІБ: ", 2, 40); roles[uCnt] = "користувач"; act[uCnt] = true; uCnt++;
+            Console.WriteLine("Зареєстровано.\n"); return true;
         }
 
         static int LoginUser(string[] logins, int[] hashes, bool[] act, int uCnt)
         {
-            string login = ReadText("Логін: ", 1, 20), pass = ReadPassword("Пароль: "); int h = PasswordHash(pass);
-            for (int i = 0; i < uCnt; i++) if (logins[i].Equals(login, StringComparison.OrdinalIgnoreCase) && hashes[i] == h && act[i]) return i;
+            string l = ReadText("Логін: ", 1, 20), p = ReadPassword("Пароль: "); int h = PasswordHash(p);
+          
+for (int i = 0; i < uCnt; i++) if (logins[i].Equals(l, StringComparison.OrdinalIgnoreCase) && hashes[i] == h && act[i]) return i;
             Console.WriteLine("Неправильний логін або пароль.\n"); return -1;
         }
-
         static void RunEncodingExperiment()
         {
-            Console.Write("Рядок для досліду: "); string t = Console.ReadLine() ?? "";
-            for (int i = 0; i < t.Length; i++) Console.WriteLine($"{t[i],-6} Unicode: {(int)t[i],6} | UTF-8 байтів: {Encoding.UTF8.GetByteCount(t[i].ToString())}");
-            Console.WriteLine($"Усього: {t.Length} char, {Encoding.UTF8.GetByteCount(t)} байтів UTF-8.");
+            Console.Write("Рядок: "); string t = Console.ReadLine() ?? "";
+            for (int i = 0; i < t.Length; i++) Console.WriteLine($"{t[i],-4} Unicode: {(int)t[i],6} | UTF-8: {Encoding.UTF8.GetByteCount(t[i].ToString())} б.");
         }
-
         static string Normalize(string s) { if (s == null) return ""; string r = s.Trim(); while (r.Contains("  ")) r = r.Replace("  ", " "); return r; }
         static string Fit(string v, int w) => (v ?? "").Length <= w ? (v ?? "").PadRight(w) : v.Substring(0, w - 1) + "…";
         static void Pause() { Console.WriteLine("\nНатисніть клавішу..."); Console.ReadKey(true); Console.Clear(); }
-        
-static string ReadText(string p, int min, int max) { while (true) { Console.Write(p); string v = Normalize(Console.ReadLine()); if (v.Length >= min && v.Length <= max) return v; Console.WriteLine($"Від {min} до {max} символів."); } }
+        static string ReadText(string p, int min, int max) { while (true) { Console.Write(p); string v = Normalize(Console.ReadLine()); if (v.Length >= min && v.Length <= max) return v; Console.WriteLine($"Від {min} до {max}."); } }
         static int ReadInt(string p, int min, int max) { while (true) { Console.Write(p); if (int.TryParse(Normalize(Console.ReadLine()), out int v) && v >= min && v <= max) return v; Console.WriteLine($"Від {min} до {max}."); } }
         static double ReadDouble(string p, double min, double max) { while (true) { Console.Write(p); if (double.TryParse(Normalize(Console.ReadLine()), out double v) && v >= min && v <= max) return v; Console.WriteLine($"Від {min} до {max}."); } }
         static int DistIndex(int[] dIds, int dCnt, int id) { for (int i = 0; i < dCnt; i++) if (dIds[i] == id) return i; return -1; }
@@ -181,58 +201,48 @@ static string ReadText(string p, int min, int max) { while (true) { Console.Writ
         static int FindById(int[] ids, int cnt, int id) { for (int i = 0; i < cnt; i++) if (ids[i] == id) return i; return -1; }
         static void ManageDistricts(string role, int[] dIds, string[] dNames, bool[] dAct, ref int dCnt, ref int nextD, int cap)
         {
-            if (!IsAdmin(role)) { Console.WriteLine("Відмовлено в доступі: потрібні права адміністратора."); return; }
+            if (!IsAdmin(role)) return;
             int op = ReadInt("1 — список | 2 — додати | 3 — вимкнути: ", 1, 3);
             if (op == 1) { for (int i = 0; i < dCnt; i++) Console.WriteLine($"{dIds[i],3} {Fit(dNames[i], 22)} {(dAct[i] ? "активний" : "вимкнений")}"); }
-            else if (op == 2 && dCnt < cap) { string n = ReadText("Назва району: ", 2, 40); dIds[dCnt] = nextD++; dNames[dCnt] = n; dAct[dCnt] = true; dCnt++; Console.WriteLine("Додано."); }
-            else if (op == 3) { int idx = DistIndex(dIds, dCnt, ReadInt("Код: ", 1, int.MaxValue)); if (idx >= 0) { dAct[idx] = false; Console.WriteLine("Вимкнено."); } }
+            else if (op == 2 && dCnt < cap) { dIds[dCnt] = nextD++; dNames[dCnt] = ReadText("Назва: ", 2, 40); dAct[dCnt] = true; dCnt++; }
+            else if (op == 3) { int idx = DistIndex(dIds, dCnt, ReadInt("Код: ", 1, int.MaxValue)); if (idx >= 0) dAct[idx] = false; }
         }
         static void AddListing(string role, int[] ids, string[] addr, int[] rm, double[] ar, int[] fl, double[] pr, DateTime[] dt, bool[] rn, int[] dId, ref int cnt, ref int nextId, int cap, int[] dIds, string[] dNames, bool[] dAct, int dCnt)
         {
-            if (!IsAdmin(role)) { Console.WriteLine("Відмовлено в доступі: потрібні права адміністратора."); return; }
-            if (cnt == cap) return;
+            if (!IsAdmin(role) || cnt == cap) return;
             for (int i = 0; i < dCnt; i++) if (dAct[i]) Console.WriteLine($"  {dIds[i]} — {dNames[i]}");
             int cD = ReadInt("Код району: ", 1, int.MaxValue); int dIdx = DistIndex(dIds, dCnt, cD);
             if (dIdx == -1 || !dAct[dIdx]) { Console.WriteLine("Район недоступний."); return; }
             ids[cnt] = nextId++; addr[cnt] = ReadText("Адреса: ", 3, 60); rm[cnt] = ReadInt("Кімнат: ", 1, 10);
             ar[cnt] = ReadDouble("Площа: ", 10, 1000); fl[cnt] = ReadInt("Поверх: ", 1, 50); pr[cnt] = ReadDouble("Ціна: ", 0, 1000000);
             dt[cnt] = DateTime.Today; Console.Write("Здано (так/ні): "); rn[cnt] = Normalize(Console.ReadLine()).ToLower() == "так"; dId[cnt] = cD; cnt++;
-            Console.WriteLine($"Додано оголошення №{ids[cnt - 1]}.");
         }
         static void ShowListings(int[] ids, string[] addr, int[] rm, double[] ar, double[] pr, bool[] rn, int[] dId, int cnt, int[] dIds, string[] dNames, int dCnt)
         {
-            if (cnt == 0) { Console.WriteLine("Записів поки немає."); return; }
+            if (cnt == 0) { Console.WriteLine("Порожньо."); return; }
             Console.WriteLine($"{"№",4} {Fit("Адреса", 24)} {"Кімн",5} {"Площа",7} {"Ціна, грн",11} {"Здано",6} {Fit("Район", 15)}\n" + new string('-', 78));
             for (int i = 0; i < cnt; i++) Console.WriteLine($"{ids[i],4} {Fit(addr[i], 24)} {rm[i],5} {ar[i],7:F1} {pr[i],11:F2} {(rn[i] ? "так" : "ні"),6} {Fit(DistName(dIds, dNames, dCnt, dId[i]), 15)}");
         }
         static void SearchListings(int[] ids, string[] addr, double[] pr, int[] dId, int cnt, int[] dIds, string[] dNames, int dCnt)
         {
-            if (cnt == 0) { Console.WriteLine("Порожньо."); return; }
             string q = ReadText("Запит: ", 1, 50);
-            for (int i = 0; i < cnt; i++)
-            {
-                string dn = DistName(dIds, dNames, dCnt, dId[i]);
-                if (addr[i].IndexOf(q, StringComparison.OrdinalIgnoreCase) >= 0 || dn.IndexOf(q, StringComparison.OrdinalIgnoreCase) >= 0)
-                    Console.WriteLine($"{ids[i],4} {Fit(addr[i], 24)} {Fit(dn, 14)} {pr[i],10:F2} грн");
-            }
+            for (int i = 0; i < cnt; i++) { string dn = DistName(dIds, dNames, dCnt, dId[i]); if (addr[i].IndexOf(q, StringComparison.OrdinalIgnoreCase) >= 0 || dn.IndexOf(q, StringComparison.OrdinalIgnoreCase) >= 0) Console.WriteLine($"{ids[i],4} {Fit(addr[i], 24)} {Fit(dn, 14)} {pr[i],10:F2}"); }
         }
         static void EditListing(string role, int[] ids, string[] addr, double[] pr, int cnt)
         {
-            if (!IsAdmin(role)) { Console.WriteLine("Відмовлено в доступі: потрібні права адміністратора."); return; }
+            if (!IsAdmin(role)) return;
             int idx = FindById(ids, cnt, ReadInt("Номер: ", 1, int.MaxValue)); if (idx == -1) return;
             Console.Write($"Ціна [{pr[idx]:F2}]: "); if (double.TryParse(Normalize(Console.ReadLine()), out double v) && v >= 0) pr[idx] = v;
-            Console.WriteLine("Оновлено.");
         }
         static void DeleteListing(string role, int[] ids, string[] addr, int[] rm, double[] ar, int[] fl, double[] pr, DateTime[] dt, bool[] rn, int[] dId, ref int cnt)
         {
-            if (!IsAdmin(role)) { Console.WriteLine("Відмовлено в доступі: потрібні права адміністратора."); return; }
+            if (!IsAdmin(role)) return;
             int idx = FindById(ids, cnt, ReadInt("Номер: ", 1, int.MaxValue)); if (idx == -1) return;
             for (int i = idx; i < cnt - 1; i++) { ids[i] = ids[i + 1]; addr[i] = addr[i + 1]; rm[i] = rm[i + 1]; ar[i] = ar[i + 1]; fl[i] = fl[i + 1]; pr[i] = pr[i + 1]; dt[i] = dt[i + 1]; rn[i] = rn[i + 1]; dId[i] = dId[i + 1]; }
-            cnt--; Console.WriteLine("Видалено.");
+            cnt--;
         }
         static void RunPivot(int[] dId, int[] rm, double[] pr, int cnt, int[] dIds, string[] dNames, int dCnt)
         {
-            if (dCnt == 0 || cnt == 0) { Console.WriteLine("Даних немає."); return; }
             double[,] grid = new double[dCnt, 4];
             for (int k = 0; k < cnt; k++) { int r = DistIndex(dIds, dCnt, dId[k]), c = rm[k] >= 4 ? 3 : rm[k] - 1; if (r >= 0) grid[r, c] += pr[k]; }
             for (int i = 0; i < dCnt; i++) Console.WriteLine($"{Fit(dNames[i], 16)}{grid[i, 0],8:F0}{grid[i, 1],8:F0}{grid[i, 2],8:F0}{grid[i, 3],8:F0}");
@@ -240,7 +250,7 @@ static string ReadText(string p, int min, int max) { while (true) { Console.Writ
         static void ShowSummary(int[] ids, double[] pr, double[] ar, int cnt) { if (cnt == 0) return; double s = 0; for (int i = 0; i < cnt; i++) s += pr[i] / ar[i]; Console.WriteLine($"Сер. ціна/м²: {s / cnt:F2} грн"); }
         static void SeedAll(string role, int[] ids, string[] addr, int[] rm, double[] ar, int[] fl, double[] pr, DateTime[] dt, bool[] rn, int[] dId, ref int cnt, ref int nextId, int cap, int[] dIds, string[] dNames, bool[] dAct, ref int dCnt, ref int nextD, int dCap)
         {
-            if (!IsAdmin(role)) { Console.WriteLine("Відмовлено в доступі: потрібні права адміністратора."); return; }
+            if (!IsAdmin(role)) return;
             if (dCnt == 0) { string[] dn = { "Центр", "Новий район", "Боздош", "Шахта" }; for (int i = 0; i < 4; i++) { dIds[dCnt] = nextD++; dNames[dCnt] = dn[i]; dAct[dCnt] = true; dCnt++; } }
             string[] a = { "вул. Корзо, 14", "пр. Свободи, 28", "вул. Минайська, 19", "вул. Заньковецької, 7", "вул. Капушанська, 88" };
             int[] r = { 2, 1, 3, 2, 2 }, d = { 1, 2, 3, 2, 4 }; double[] s = { 54, 38.5, 76, 60, 49.5 }, p = { 16500, 11500, 21000, 15000, 13200 };
