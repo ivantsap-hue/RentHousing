@@ -34,7 +34,7 @@ namespace RentHousing
                         Pause();
                         break;
                     case "3":
-                        Console.WriteLine("Поки не зроблено.");
+                        ShowDistrictsRoomsTable();
                         Pause();
                         break;
                     case "0":
@@ -93,6 +93,37 @@ namespace RentHousing
                 double totalRent = baseRent + 15.0 * Math.Sqrt(area);
 
                 Console.WriteLine($"{area,12:F1}{baseRent,16:F2}{totalRent,18:F2}");
+            }
+        }
+
+        static void ShowDistrictsRoomsTable()
+        {
+            Console.WriteLine("=== Кількість доступних квартир за районами та кімнатами ===");
+
+            int districts = 4;
+            int roomTypes = 3;
+
+            Console.Write($"{"Район / Кімнати",-18}");
+            for (int room = 1; room <= roomTypes; room++)
+            {
+                Console.Write($"{room + "-кімн.",10}");
+            }
+            Console.WriteLine($"{"Разом",12}");
+            Console.WriteLine(new string('-', 18 + roomTypes * 10 + 12));
+
+            for (int d = 1; d <= districts; d++)
+            {
+                Console.Write($"{"Район №" + d,-18}");
+                int rowSum = 0;
+
+                for (int r = 1; r <= roomTypes; r++)
+                {
+                    int adsCount = (d * 2 + r) % 7 + 1;
+                    rowSum += adsCount;
+                    Console.Write($"{adsCount,10}");
+                }
+
+                Console.WriteLine($"{rowSum,12}");
             }
         }
     }
