@@ -10,6 +10,10 @@ namespace RentHousing
             Console.OutputEncoding = Encoding.UTF8;
             Console.InputEncoding = Encoding.UTF8;
 
+            const int Capacity = 100;
+            double[] rentPrices = new double[Capacity];
+            int count = 0;
+
             bool running = true;
             while (running)
             {
@@ -23,6 +27,13 @@ namespace RentHousing
                     case "2": RunRentTabulation(); Pause(); break;
                     case "3": ShowDistrictsRoomsTable(); Pause(); break;
                     case "4": RunPricePerSqmCalculator(); Pause(); break;
+                    case "5":
+                        double newPrice = ReadDouble("Введіть місячну ціну оренди (від 500 до 1000000 грн): ", 500, 1000000);
+                        AddRentPrice(rentPrices, ref count, newPrice, Capacity);
+                        Console.WriteLine($"Поточна кількість записів у Main: {count}");
+                        Pause();
+                        break;
+                    case "6": PrintRentPricesTable(rentPrices, count); Pause(); break;
                     case "0": running = false; Console.WriteLine("Роботу завершено. До побачення!"); break;
                     default: Console.WriteLine("Помилка: немає такого пункту меню. Спробуйте ще раз."); Pause(); break;
                 }
@@ -36,6 +47,8 @@ namespace RentHousing
             Console.WriteLine("2 — розрахунок вартості оренди за площею (табулювання)");
             Console.WriteLine("3 — звіт за районами та кімнатами (таблиця на два входи)");
             Console.WriteLine("4 — розрахунок ціни за квадратний метр");
+            Console.WriteLine("5 — додати ціну оренди до списку");
+            Console.WriteLine("6 — вивести таблицю збережених цін оренди");
             Console.WriteLine("0 — вихід");
             Console.Write("Ваш вибір: ");
         }
@@ -52,20 +65,16 @@ namespace RentHousing
             while (true)
             {
                 Console.Write(prompt);
-                string input = Console.ReadLine();
-
-                if (!int.TryParse(input, out int value))
+                if (!int.TryParse(Console.ReadLine(), out int value))
                 {
                     Console.WriteLine("Помилка: введено не ціле число. Спробуйте ще раз.");
                     continue;
                 }
-
                 if (value < min || value > max)
                 {
                     Console.WriteLine($"Помилка: число має бути в межах від {min} до {max}.");
                     continue;
                 }
-
                 return value;
             }
         }
@@ -75,21 +84,46 @@ namespace RentHousing
             while (true)
             {
                 Console.Write(prompt);
-                string input = Console.ReadLine();
-
-                if (!double.TryParse(input, out double value))
+                if (!double.TryParse(Console.ReadLine(), out double value))
                 {
                     Console.WriteLine("Помилка: введено не число. Спробуйте ще раз.");
                     continue;
                 }
-
                 if (value < min || value > max)
                 {
                     Console.WriteLine($"Помилка: значення має бути в межах від {min} до {max}.");
                     continue;
                 }
-
                 return value;
+            }
+        }
+
+        static void AddRentPrice(double[] prices, ref int count, double newPrice, int capacity)
+        {
+            if (count >= capacity)
+            {
+                Console.WriteLine("Помилка: масив заповнений, місця більше немає.");
+                return;
+            }
+            prices[count] = newPrice;
+            count++;
+            Console.WriteLine($"Ціну {newPrice:F2} грн успішно додано.");
+        }
+
+        static void PrintRentPricesTable(double[] prices, int count)
+        {
+            Console.WriteLine("=== Збережені ціни оренди квартир ===");
+            if (count == 0)
+            {
+                Console.WriteLine("Список порожній. Додайте хоча б одне значення.");
+                return;
+            }
+
+            Console.WriteLine($"{"№",5}{"Ціна оренди, грн",20}");
+            Console.WriteLine(new string('-', 25));
+            for (int i = 0; i < count; i++)
+            {
+                Console.WriteLine($"{i + 1,5}{prices[i],20:F2}");
             }
         }
 
