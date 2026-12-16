@@ -12,7 +12,7 @@ namespace RentHousing
             Console.OutputEncoding = Encoding.UTF8;
             Console.InputEncoding = Encoding.UTF8;
 
-            Console.WriteLine($"Каталог даних: {AppContext.BaseDirectory}\n");
+            Console.WriteLine($"Каталог даних: {AppContext.BaseDirectory}");
 
             const int Cap = 100, DistCap = 20, UserCap = 50;
             int[] ids = new int[Cap], rooms = new int[Cap], floors = new int[Cap], districtIds = new int[Cap];
@@ -33,6 +33,8 @@ namespace RentHousing
             int userCount = 0, nextUserId = 1;
 
             EnsureDefaultAdmin(userIds, logins, hashes, fullNames, roles, userActive, ref userCount, ref nextUserId);
+            LoadListings(ids, addresses, rooms, areas, floors, prices, dates, isRented, districtIds, ref count, ref nextId, Cap);
+            Console.WriteLine();
 
             bool appRunning = true;
             while (appRunning)
@@ -71,17 +73,44 @@ namespace RentHousing
                          + dt[i].ToString("dd.MM.yyyy", CultureInfo.InvariantCulture) + ";"
                          + rn[i] + ";" + dId[i];
             }
-            try
+            try { File.WriteAllLines(path, lines, Encoding.UTF8); Console.WriteLine($"Збережено оголошень: {cnt}."); return true; }
+            catch (IOException e) { Console.WriteLine($"Помилка запису: {e.Message}"); return false; }
+        }
+
+        static void LoadListings(int[] ids, string[] addr, int[] rm, double[] ar, int[] fl, double[] pr, DateTime[] dt, bool[] rn, int[] dId,
+            ref int cnt, ref int nextId, int cap)
+        {
+            string path = PathTo("listings.txt");
+            if (!File.Exists(path)) { Console.WriteLine("Файл listings.txt не знайдено — стартуємо з порожнього сховища."); return; }
+
+            cnt = 0;
+            int maxId = 0;
+            string[] lines = File.ReadAllLines(path, Encoding.UTF8);
+
+            for (int i = 0; i < lines.Length; i++)
             {
-                File.WriteAllLines(path, lines, Encoding.UTF8);
-                Console.WriteLine($"Збережено оголошень: {cnt}.");
-                return true;
+                if (lines[i].Trim().Length == 0) continue;
+                if (cnt == cap) break;
+
+                string[] p = lines[i].Split(';');
+                if (p.Length != 9) continue;
+
+                if (!int.TryParse(p[0], out int id)) continue;
+                if (!int.TryParse(p[2], out int roomsVal)) continue;
+                if (!double.TryParse(p[3], NumberStyles.Float, CultureInfo.InvariantCulture, out double areaVal)) continue;
+                if (!int.TryParse(p[4], out int floorVal)) continue;
+                if (!double.TryParse(p[5], NumberStyles.Float, CultureInfo.InvariantCulture, out double priceVal)) continue;
+                if (!DateTime.TryParseExact(p[6], "dd.MM.yyyy", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime dateVal)) continue;
+                if (!bool.TryParse(p[7], out bool rentedVal)) continue;
+                if (!int.TryParse(p[8], out int distVal)) continue;
+
+                ids[cnt] = id; addr[cnt] = p[1]; rm[cnt] = roomsVal; ar[cnt] = areaVal;
+                fl[cnt] = floorVal; pr[cnt] = priceVal; dt[cnt] = dateVal; rn[cnt] = rentedVal; dId[cnt] = distVal;
+                cnt++;
+                if (id > maxId) maxId = id;
             }
-            catch (IOException e)
-            {
-                Console.WriteLine($"Не вдалося зберегти listings.txt: {e.Message}");
-                return false;
-            }
+            nextId = maxId + 1;
+            Console.WriteLine($"Завантажено оголошень: {cnt}.");
         }
 
         static bool IsAdmin(string role) => role == "адміністратор";
@@ -94,7 +123,7 @@ namespace RentHousing
             {
                 if (IsAdmin(role))
                 {
-                    Console.WriteLine("=== Меню адміністратора ===\n1 — усі | 2 — додати | 3 — пошук | 4 — змінити | 5 — видалити\n6 — зведена | 7 — зберегти у файл | 8 — довідник | 9 — підсумки | 10 — тест-дані | 11 — пароль | 0 — вихід");
+                    Console.WriteLine("=== Меню адміністратора ===\n1 — усі | 2 — додати | 3 — пошук | 4 — змінити | 5 — видалити\n6 — зведена | 7 — зберегти | 8 — завантажити | 9 — довідник | 10 — підсумки | 11 — тест-дані | 12 — пароль | 0 — вихід");
                 }
                 else
                 {
@@ -128,10 +157,11 @@ namespace RentHousing
                         case "5": DeleteListing(role, ids, addr, rm, ar, fl, pr, dt, rn, dId, ref cnt); Pause(); break;
                         case "6": RunPivot(dId, rm, pr, cnt, dIds, dNames, dCnt); Pause(); break;
                         case "7": SaveListings(ids, addr, rm, ar, fl, pr, dt, rn, dId, cnt); Pause(); break;
-                        case "8": ManageDistricts(role, dIds, dNames, dAct, ref dCnt, ref nextD, dCap); Pause(); break;
-                        case "9": ShowSummary(ids, pr, ar, cnt); Pause(); break;
-                        case "10": SeedAll(role, ids, addr, rm, ar, fl, pr, dt, rn, dId, ref cnt, ref nextId, cap, dIds, dNames, dAct, ref dCnt, ref nextD, dCap); Pause(); break;
-                        case "11": ChangePassword(uIdx, hashes); Pause(); break;
+                        case "8": LoadListings(ids, addr, rm, ar, fl, pr, dt, rn, dId, ref cnt, ref nextId, cap); Pause(); break;
+                        case "9": ManageDistricts(role, dIds, dNames, dAct, ref dCnt, ref nextD, dCap); Pause(); break;
+                        case "10": ShowSummary(ids, pr, ar, cnt); Pause(); break;
+                        case "11": SeedAll(role, ids, addr, rm, ar, fl, pr, dt, rn, dId, ref cnt, ref nextId, cap, dIds, dNames, dAct, ref dCnt, ref nextD, dCap); Pause(); break;
+                        case "12": ChangePassword(uIdx, hashes); Pause(); break;
                         case "0": loggedIn = false; Console.Clear(); break;
                         default: Console.WriteLine("Невідомий пункт."); Pause(); break;
                     }
@@ -146,16 +176,13 @@ namespace RentHousing
             if (p1 != ReadPassword("Повторіть пароль: ")) { Console.WriteLine("Не збігаються."); return; }
             hashes[uIdx] = PasswordHash(p1); Console.WriteLine("Пароль змінено.");
         }
-
         static void EnsureDefaultAdmin(int[] uIds, string[] logins, int[] hashes, string[] names, string[] roles, bool[] act, ref int uCnt, ref int nextU)
         {
             if (uCnt > 0) return;
             uIds[0] = nextU++; logins[0] = "admin"; hashes[0] = PasswordHash("admin123");
             names[0] = "Головний Адміністратор"; roles[0] = "адміністратор"; act[0] = true; uCnt = 1;
         }
-
         static int PasswordHash(string p) { int h = 7; for (int i = 0; i < p.Length; i++) h = h * 31 + (int)p[i]; return h; }
-
         static string ReadPassword(string prompt)
         {
             Console.Write(prompt); string p = "";
@@ -167,7 +194,6 @@ namespace RentHousing
                 if (!char.IsControl(k.KeyChar)) { p += k.KeyChar; Console.Write("*"); }
             }
         }
-
         static bool RegisterUser(int[] uIds, string[] logins, int[] hashes, string[] names, string[] roles, bool[] act, ref int uCnt, ref int nextU, int cap)
         {
             if (uCnt == cap) return false;
@@ -177,12 +203,10 @@ namespace RentHousing
             uIds[uCnt] = nextU++; logins[uCnt] = login; hashes[uCnt] = PasswordHash(pass); names[uCnt] = ReadText("ПІБ: ", 2, 40); roles[uCnt] = "користувач"; act[uCnt] = true; uCnt++;
             Console.WriteLine("Зареєстровано.\n"); return true;
         }
-
         static int LoginUser(string[] logins, int[] hashes, bool[] act, int uCnt)
         {
             string l = ReadText("Логін: ", 1, 20), p = ReadPassword("Пароль: "); int h = PasswordHash(p);
-          
-for (int i = 0; i < uCnt; i++) if (logins[i].Equals(l, StringComparison.OrdinalIgnoreCase) && hashes[i] == h && act[i]) return i;
+            for (int i = 0; i < uCnt; i++) if (logins[i].Equals(l, StringComparison.OrdinalIgnoreCase) && hashes[i] == h && act[i]) return i;
             Console.WriteLine("Неправильний логін або пароль.\n"); return -1;
         }
         static void RunEncodingExperiment()
