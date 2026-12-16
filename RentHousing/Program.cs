@@ -34,12 +34,18 @@ namespace RentHousing
 
                 switch (choice)
                 {
-                    case "1": Console.WriteLine($"У сховищі зараз {count} записів."); Pause(); break;
+                    case "1":
+                        ShowAllListings(ids, addresses, rooms, areas, floors, prices, publishedDates, isRented, districtIds, count);
+                        Pause();
+                        break;
                     case "2":
                         AddListing(ids, addresses, rooms, areas, floors, prices, publishedDates, isRented, districtIds, ref count, ref nextId, Capacity);
                         Pause();
                         break;
-                    case "3": Console.WriteLine("Тестові дані готуються."); Pause(); break;
+                    case "3":
+                        SeedListings(ids, addresses, rooms, areas, floors, prices, publishedDates, isRented, districtIds, ref count, ref nextId, Capacity);
+                        Pause();
+                        break;
                     case "4": ShowAbout(); Pause(); break;
                     case "5": RunRentTabulation(); Pause(); break;
                     case "6": ShowDistrictsRoomsTable(); Pause(); break;
@@ -144,7 +150,7 @@ namespace RentHousing
             bool isRentedFlag = ReadBool("Чи здано житло (так/ні): ");
             int districtId = ReadInt("Код району з довідника (1–10): ", 1, 10);
 
-            ids[count] = nextId;
+            ids[count] = nextId++;
             addresses[count] = address;
             rooms[count] = roomCount;
             areas[count] = area;
@@ -153,10 +159,65 @@ namespace RentHousing
             dates[count] = pubDate;
             rented[count] = isRentedFlag;
             districts[count] = districtId;
-
             count++;
-            nextId++;
+
             Console.WriteLine($"\nДодано оголошення №{ids[count - 1]}.");
+        }
+
+        static void SeedListings(int[] ids, string[] addresses, int[] rooms, double[] areas, int[] floors,
+            double[] prices, DateTime[] dates, bool[] rented, int[] districts,
+            ref int count, ref int nextId, int capacity)
+        {
+            if (count + 6 > capacity)
+            {
+                Console.WriteLine("Недостатньо місця для тестових записів.");
+                return;
+            }
+
+            string[] sampleAddr = { "вул. Корзо, 14", "пр. Свободи, 28", "вул. Минайська, 19", "вул. Заньковецької, 7", "вул. Собранецька, 45", "вул. Капушанська, 88" };
+            int[] sampleRooms = { 2, 1, 3, 2, 1, 2 };
+            double[] sampleAreas = { 54.0, 38.5, 76.0, 60.0, 41.0, 49.5 };
+            int[] sampleFloors = { 3, 5, 4, 2, 6, 1 };
+            double[] samplePrices = { 16500, 11500, 21000, 15000, 12800, 13200 };
+            bool[] sampleRented = { false, true, false, false, true, false };
+            int[] sampleDist = { 1, 2, 2, 3, 1, 3 };
+
+            for (int i = 0; i < 6; i++)
+            {
+                ids[count] = nextId++;
+                addresses[count] = sampleAddr[i];
+                rooms[count] = sampleRooms[i];
+                areas[count] = sampleAreas[i];
+                floors[count] = sampleFloors[i];
+                prices[count] = samplePrices[i];
+                dates[count] = new DateTime(2026, 11, 10 + i * 4);
+                rented[count] = sampleRented[i];
+                districts[count] = sampleDist[i];
+                count++;
+            }
+            Console.WriteLine($"Додано 6 тестових оголошень. Усього записів: {count}.");
+        }
+
+        static void ShowAllListings(int[] ids, string[] addresses, int[] rooms, double[] areas, int[] floors,
+            double[] prices, DateTime[] dates, bool[] rented, int[] districts, int count)
+        {
+            Console.WriteLine("=== Список усіх оголошень ===");
+            if (count == 0)
+            {
+                Console.WriteLine("Записів поки немає.");
+                return;
+            }
+
+            Console.WriteLine($"{"№",4} {"Адреса",-24} {"Кімн",5} {"Площа",7} {"Пов",4} {"Ціна, грн",11} {"Дата",12} {"Здано",7} {"Район",6}");
+            Console.WriteLine(new string('-', 88));
+
+            for (int i = 0; i < count; i++)
+            {
+                string mark = rented[i] ? "так" : "ні";
+                Console.WriteLine($"{ids[i],4} {addresses[i],-24} {rooms[i],5} {areas[i],7:F1} {floors[i],4} {prices[i],11:F2} {dates[i],12:dd.MM.yyyy} {mark,7} {districts[i],6}");
+            }
+            Console.WriteLine(new string('-', 88));
+            Console.WriteLine($"Записів: {count}.");
         }
 
         static void ShowAbout()
@@ -175,7 +236,6 @@ namespace RentHousing
             for (double a = fromArea; a <= toArea + 1e-9; a += step)
                 Console.WriteLine($"{a,12:F1}{a * 280,16:F2}{a * 280 + 15 * Math.Sqrt(a),18:F2}");
         }
-
         static void ShowDistrictsRoomsTable()
         {
             int districts = ReadInt("Кількість районів (1–20): ", 1, 20);
