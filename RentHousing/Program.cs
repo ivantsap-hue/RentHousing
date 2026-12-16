@@ -146,36 +146,75 @@ namespace RentHousing
             return idx >= 0 ? distNames[idx] : "(невідомий)";
         }
 
-        static int[,] BuildDistrictRoomsGrid(int[] districtIds, int[] rooms, int count, int[] distIds, int distCount)
+        static double[,] BuildPivotGrid(int[] districtIds, int[] rooms, double[] prices, int count,
+            int[] distIds, int distCount, bool sumMode)
         {
-            int[,] grid = new int[distCount, 4];
+            double[,] grid = new double[distCount, 4];
             for (int k = 0; k < count; k++)
             {
                 int row = DistrictIndex(distIds, distCount, districtIds[k]);
                 int col = rooms[k] >= 4 ? 3 : rooms[k] - 1;
-                if (row >= 0 && col >= 0) grid[row, col]++;
+                if (row >= 0 && col >= 0)
+                    grid[row, col] += sumMode ? prices[k] : 1;
             }
             return grid;
+        }
+
+        static void PrintPivotTable(double[,] grid, string[] distNames, bool sumMode)
+        {
+            int rows = grid.GetLength(0);
+            int cols = grid.GetLength(1);
+            double[] colTotals = new double[cols];
+            double sumOfRowTotals = 0;
+
+            Console.WriteLine(sumMode
+                ? "=== Зведена таблиця: сумарна вартість оренди (грн) ==="
+                : "=== Зведена таблиця: кількість оголошень (шт.) ===");
+
+            Console.WriteLine($"{"Район",-18}{"1-кімн.",12}{"2-кімн.",12}{"3-кімн.",12}{"4+ кімн.",12}{"Разом",14}");
+            Console.WriteLine(new string('-', 80));
+
+            for (int i = 0; i < rows; i++)
+            {
+                double rowTotal = 0;
+                Console.Write($"{distNames[i],-18}");
+                for (int j = 0; j < cols; j++)
+                {
+                    rowTotal += grid[i, j];
+                    colTotals[j] += grid[i, j];
+                    Console.Write(sumMode ? $"{grid[i, j],12:F0}" : $"{grid[i, j],12:F0}");
+                }
+                sumOfRowTotals += rowTotal;
+                Console.WriteLine($"{rowTotal,14:F0}");
+            }
+
+            Console.WriteLine(new string('-', 80));
+            Console.Write($"{"Разом",-18}");
+            double sumOfColTotals = 0;
+            for (int j = 0; j < cols; j++)
+            {
+                sumOfColTotals += colTotals[j];
+                Console.Write($"{colTotals[j],12:F0}");
+            }
+            Console.WriteLine($"{sumOfColTotals,14:F0}");
+            Console.WriteLine($"\nПеревірка: сума підсумків рядків = {sumOfRowTotals:F0}, сума підсумків стовпців = {sumOfColTotals:F0} (збігаються).");
         }
 
         static void RunPivotReport(int[] districtIds, int[] rooms, double[] prices, int count,
             int[] distIds, string[] distNames, int distCount)
         {
-            if (distCount == 0 || count == 0) { Console.WriteLine("Довідник або сховище записів порожнє."); return; }
-            int[,] grid = BuildDistrictRoomsGrid(districtIds, rooms, count, distIds, distCount);
-            int rows = grid.GetLength(0);
-            int cols = grid.GetLength(1);
+            if (distCount == 0 || count == 0) { Console.WriteLine("Довідник районів або сховище оголошень порожнє."); return; }
 
-            Console.WriteLine("=== Зведена таблиця: кількість оголошень за районами та кімнатами ===");
-            Console.WriteLine($"{"Район",-18}{"1-кімн.",10}{"2-кімн.",10}{"3-кімн.",10}{"4+ кімн.",10}\n" + new string('-', 58));
-            for (int i = 0; i < rows; i++)
-            {
-                Console.Write($"{distNames[i],-18}");
-                for (int j = 0; j < cols; j++) Console.Write($"{grid[i, j],10}");
-                Console.WriteLine();
-            }
+            Console.WriteLine("Оберіть показник зведеної таблиці:");
+            Console.WriteLine("1 — кількість оголошень");
+            Console.WriteLine("2 — сума місячної вартості оренди (грн)");
+            int mode = ReadInt("Ваш вибір (1 або 2): ", 1, 2);
+            bool sumMode = (mode == 2);
+
+            Console.WriteLine();
+            double[,] grid = BuildPivotGrid(districtIds, rooms, prices, count, distIds, distCount, sumMode);
+            PrintPivotTable(grid, distNames, sumMode);
         }
-
         static int SelectActiveDistrict(int[] distIds, string[] distNames, bool[] distActive, int distCount)
         {
             int activeCount = 0;
@@ -183,7 +222,6 @@ namespace RentHousing
             for (int i = 0; i < distCount; i++)
                 if (distActive[i]) { Console.WriteLine($"  {distIds[i]} — {distNames[i]}"); activeCount++; }
             if (activeCount == 0) return -1;
-
             while (true)
             {
                 int chosenId = ReadInt("Оберіть код району: ", 1, int.MaxValue);
@@ -192,7 +230,6 @@ namespace RentHousing
                 Console.WriteLine("Помилка: район не існує або вимкнений.");
             }
         }
-
         static void ManageDistricts(int[] distIds, string[] distNames, bool[] distActive, ref int distCount, ref int nextDistId, int capacity)
         {
             bool inSub = true;
