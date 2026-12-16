@@ -87,6 +87,25 @@ namespace RentHousing
         static string DistName(int[] dIds, string[] dNames, int dCnt, int id) { int i = DistIndex(dIds, dCnt, id); return i >= 0 ? dNames[i] : "(невідомий)"; }
         static int FindById(int[] ids, int cnt, int id) { for (int i = 0; i < cnt; i++) if (ids[i] == id) return i; return -1; }
 
+        static void SearchListings(int[] ids, string[] addr, double[] pr, int[] dId, int cnt, int[] dIds, string[] dNames, int dCnt)
+        {
+            if (cnt == 0) { Console.WriteLine("Сховище порожнє."); return; }
+            Console.Write("Запит (без регістру): ");
+            string q = Normalize(Console.ReadLine());
+            if (q.Length == 0) { Console.WriteLine("Нічого шукати."); return; }
+
+            int found = 0;
+            for (int i = 0; i < cnt; i++)
+            {
+                if (addr[i].IndexOf(q, StringComparison.OrdinalIgnoreCase) >= 0)
+                {
+                    Console.WriteLine($"{ids[i],4} {Fit(addr[i], 24)} {Fit(DistName(dIds, dNames, dCnt, dId[i]), 14)} {pr[i],10:F2} грн");
+                    found++;
+                }
+            }
+            Console.WriteLine(found == 0 ? $"За запитом «{q}» нічого не знайдено." : $"Знайдено записів: {found}.");
+        }
+
         static void ManageDistricts(int[] dIds, string[] dNames, bool[] dAct, ref int dCnt, ref int nextD, int cap)
         {
             int op = ReadInt("1 — список | 2 — додати | 3 — вимкнути: ", 1, 3);
@@ -98,11 +117,7 @@ namespace RentHousing
                 for (int i = 0; i < dCnt; i++) if (dNames[i].Equals(name, StringComparison.OrdinalIgnoreCase)) { Console.WriteLine("Вже існує."); return; }
                 dIds[dCnt] = nextD++; dNames[dCnt] = name; dAct[dCnt] = true; dCnt++; Console.WriteLine("Додано.");
             }
-            else if (op == 3)
-            {
-                int idx = DistIndex(dIds, dCnt, ReadInt("Код: ", 1, int.MaxValue));
-                if (idx >= 0) { dAct[idx] = false; Console.WriteLine("Вимкнено."); }
-            }
+            else if (op == 3) { int idx = DistIndex(dIds, dCnt, ReadInt("Код: ", 1, int.MaxValue)); if (idx >= 0) { dAct[idx] = false; Console.WriteLine("Вимкнено."); } }
         }
 
         static void AddListing(int[] ids, string[] addr, int[] rm, double[] ar, int[] fl, double[] pr, DateTime[] dt, bool[] rn, int[] dId, ref int cnt, ref int nextId, int cap, int[] dIds, string[] dNames, bool[] dAct, int dCnt)
@@ -128,12 +143,6 @@ namespace RentHousing
             Console.WriteLine(new string('-', 78) + $"\nЗаписів: {cnt}.");
         }
 
-        static void SearchListings(int[] ids, string[] addr, double[] pr, int[] dId, int cnt, int[] dIds, string[] dNames, int dCnt)
-        {
-            Console.Write("Запит: "); string q = Normalize(Console.ReadLine());
-            for (int i = 0; i < cnt; i++) if (addr[i].Contains(q)) Console.WriteLine($"{ids[i],4} {Fit(addr[i], 24)} — {pr[i]:F2}");
-        }
-
         static void EditListing(int[] ids, string[] addr, double[] pr, int cnt)
         {
             int idx = FindById(ids, cnt, ReadInt("Номер: ", 1, int.MaxValue));
@@ -151,12 +160,11 @@ namespace RentHousing
             for (int i = idx; i < cnt - 1; i++) { ids[i] = ids[i + 1]; addr[i] = addr[i + 1]; rm[i] = rm[i + 1]; ar[i] = ar[i + 1]; fl[i] = fl[i + 1]; pr[i] = pr[i + 1]; dt[i] = dt[i + 1]; rn[i] = rn[i + 1]; dId[i] = dId[i + 1]; }
             cnt--; Console.WriteLine("Видалено.");
         }
-
         static void RunPivot(int[] dId, int[] rm, double[] pr, int cnt, int[] dIds, string[] dNames, int dCnt)
         {
             double[,] grid = new double[dCnt, 4];
             for (int k = 0; k < cnt; k++) { int r = DistIndex(dIds, dCnt, dId[k]), c = rm[k] >= 4 ? 3 : rm[k] - 1; if (r >= 0) grid[r, c]++; }
-            for (int i = 0; i < dCnt; i++) Console.WriteLine($"{Fit(dNames[i], 16)}{grid[i, 0],6}{grid[i, 1],6}{grid[i, 2],6}{grid[i, 3],6}");
+            for (int i = 0; i < dCnt; i++) Console.WriteLine($"{Fit(dNames[i], 16)}{grid[i, 0], 6}{grid[i, 1], 6}{grid[i, 2], 6}{grid[i, 3], 6}");
         }
         static void ShowSummary(int[] ids, double[] pr, double[] ar, int cnt)
         {
