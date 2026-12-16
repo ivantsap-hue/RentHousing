@@ -38,15 +38,19 @@ namespace RentHousing
 
                 switch (choice)
                 {
-                    case "1": ShowAllListings(ids, addresses, rooms, areas, floors, prices, publishedDates, isRented, districtIds, count); Pause(); break;
-                    case "2": AddListing(ids, addresses, rooms, areas, floors, prices, publishedDates, isRented, districtIds, ref count, ref nextId, Capacity); Pause(); break;
-                    case "3": SearchListings(ids, addresses, rooms, areas, floors, prices, publishedDates, isRented, districtIds, count); Pause(); break;
-                    case "4": EditListing(ids, addresses, rooms, areas, floors, prices, publishedDates, isRented, districtIds, count); Pause(); break;
+                    case "1": ShowAllListings(ids, addresses, rooms, areas, floors, prices, publishedDates, isRented, districtIds, count, distIds, distNames, distCount); Pause(); break;
+                    case "2": AddListing(ids, addresses, rooms, areas, floors, prices, publishedDates, isRented, districtIds, ref count, ref nextId, Capacity, distIds, distNames, distActive, distCount); Pause(); break;
+                    case "3": SearchListings(ids, addresses, rooms, areas, floors, prices, publishedDates, isRented, districtIds, count, distIds, distNames, distCount); Pause(); break;
+                    case "4": EditListing(ids, addresses, rooms, areas, floors, prices, publishedDates, isRented, districtIds, count, distIds, distNames, distActive, distCount); Pause(); break;
                     case "5": DeleteListing(ids, addresses, rooms, areas, floors, prices, publishedDates, isRented, districtIds, ref count); Pause(); break;
                     case "6": Console.WriteLine("Зведена таблиця готується."); Pause(); break;
                     case "7": ManageDistricts(distIds, distNames, distActive, ref distCount, ref nextDistId, DistCapacity); break;
                     case "8": ShowSummary(ids, prices, areas, count); Pause(); break;
-                    case "9": SeedListings(ids, addresses, rooms, areas, floors, prices, publishedDates, isRented, districtIds, ref count, ref nextId, Capacity); Pause(); break;
+                    case "9":
+                        SeedDistricts(distIds, distNames, distActive, ref distCount, ref nextDistId, DistCapacity);
+                        SeedListings(ids, addresses, rooms, areas, floors, prices, publishedDates, isRented, districtIds, ref count, ref nextId, Capacity);
+                        Pause();
+                        break;
                     case "0": running = false; Console.WriteLine("Роботу завершено."); break;
                     default: Console.WriteLine("Помилка: немає такого пункту меню."); Pause(); break;
                 }
@@ -137,21 +141,44 @@ namespace RentHousing
             return -1;
         }
 
+        static string DistrictName(int[] distIds, string[] distNames, int distCount, int id)
+        {
+            int idx = DistrictIndex(distIds, distCount, id);
+            return idx >= 0 ? distNames[idx] : "(невідомий)";
+        }
+
+        static int SelectActiveDistrict(int[] distIds, string[] distNames, bool[] distActive, int distCount)
+        {
+            int activeCount = 0;
+            Console.WriteLine("Доступні райони:");
+            for (int i = 0; i < distCount; i++)
+            {
+                if (distActive[i])
+                {
+                    Console.WriteLine($"  {distIds[i]} — {distNames[i]}");
+                    activeCount++;
+                }
+            }
+            if (activeCount == 0) return -1;
+
+            while (true)
+            {
+                int chosenId = ReadInt("Оберіть код району: ", 1, int.MaxValue);
+                int idx = DistrictIndex(distIds, distCount, chosenId);
+                if (idx >= 0 && distActive[idx]) return chosenId;
+                Console.WriteLine("Помилка: вказаний район не існує або вимкнений.");
+            }
+        }
+
         static void ManageDistricts(int[] distIds, string[] distNames, bool[] distActive, ref int distCount, ref int nextDistId, int capacity)
         {
             bool inSub = true;
             while (inSub)
             {
-                Console.WriteLine("=== Довідник районів ===");
-                Console.WriteLine("1 — показати всі райони");
-                Console.WriteLine("2 — додати район");
-                Console.WriteLine("3 — вимкнути район");
-                Console.WriteLine("4 — заповнити 4 базовими районами");
-                Console.WriteLine("0 — назад у головне меню");
+                Console.WriteLine("=== Довідник районів ===\n1 — показати всі райони\n2 — додати район\n3 — вимкнути район\n4 — заповнити базовими районами\n0 — назад");
                 Console.Write("Ваш вибір: ");
                 string ch = Console.ReadLine();
                 Console.WriteLine();
-
                 switch (ch)
                 {
                     case "1": ShowAllDistricts(distIds, distNames, distActive, distCount); Pause(); break;
@@ -166,7 +193,6 @@ namespace RentHousing
 
         static void ShowAllDistricts(int[] distIds, string[] distNames, bool[] distActive, int distCount)
         {
-            Console.WriteLine("=== Перелік районів ===");
             if (distCount == 0) { Console.WriteLine("Довідник районів порожній."); return; }
             Console.WriteLine($"{"Код",5} {"Назва району",-22} {"Статус",12}\n" + new string('-', 39));
             for (int i = 0; i < distCount; i++)
@@ -178,32 +204,20 @@ namespace RentHousing
             if (distCount == capacity) { Console.WriteLine("Довідник заповнений."); return; }
             string name = ReadText("Назва району: ");
             for (int i = 0; i < distCount; i++)
-            {
-                if (distNames[i].ToLower() == name.ToLower())
-                {
-                    Console.WriteLine("Помилка: район із такою назвою вже існує.");
-                    return;
-                }
-            }
-            distIds[distCount] = nextDistId++;
-            distNames[distCount] = name;
-            distActive[distCount] = true;
-            distCount++;
-            Console.WriteLine($"Район «{name}» додано під кодом {distIds[distCount - 1]}.");
+                if (distNames[i].ToLower() == name.ToLower()) { Console.WriteLine("Такий район уже є."); return; }
+            distIds[distCount] = nextDistId++; distNames[distCount] = name; distActive[distCount] = true; distCount++;
+            Console.WriteLine($"Район «{name}» додано.");
         }
-
         static void DisableDistrict(int[] distIds, string[] distNames, bool[] distActive, int distCount)
         {
             if (distCount == 0) { Console.WriteLine("Довідник порожній."); return; }
             ShowAllDistricts(distIds, distNames, distActive, distCount);
-            int id = ReadInt("\nВведіть код району для вимкнення: ", 1, int.MaxValue);
+            int id = ReadInt("\nКод району для вимкнення: ", 1, int.MaxValue);
             int idx = DistrictIndex(distIds, distCount, id);
-            if (idx == -1) { Console.WriteLine("Району з таким кодом немає."); return; }
-            if (!distActive[idx]) { Console.WriteLine("Цей район уже вимкнений."); return; }
+            if (idx == -1 || !distActive[idx]) { Console.WriteLine("Неможливо вимкнути цей код."); return; }
             distActive[idx] = false;
-            Console.WriteLine($"Район «{distNames[idx]}» вимкнено (старі оголошення збережуть його назву).");
+            Console.WriteLine($"Район «{distNames[idx]}» вимкнено.");
         }
-
         static void SeedDistricts(int[] distIds, string[] distNames, bool[] distActive, ref int distCount, ref int nextDistId, int capacity)
         {
             string[] baseNames = { "Центр", "Новий район", "Боздош", "Шахта" };
@@ -216,24 +230,18 @@ namespace RentHousing
                     if (distNames[j].ToLower() == baseNames[i].ToLower()) exists = true;
                 if (!exists)
                 {
-                    distIds[distCount] = nextDistId++;
-                    distNames[distCount] = baseNames[i];
-                    distActive[distCount] = true;
-                    distCount++;
-                    added++;
+                    distIds[distCount] = nextDistId++; distNames[distCount] = baseNames[i]; distActive[distCount] = true; distCount++; added++;
                 }
             }
-            Console.WriteLine($"Додано базових районів: {added}. Усього в довіднику: {distCount}.");
-        }
-        static int FindIndexById(int[] ids, int count, int id)
-        {
-            for (int i = 0; i < count; i++) if (ids[i] == id) return i;
-            return -1;
+            Console.WriteLine($"Додано районів: {added}. Усього в довіднику: {distCount}.");
         }
         static void AddListing(int[] ids, string[] addresses, int[] rooms, double[] areas, int[] floors,
-        double[] prices, DateTime[] dates, bool[] rented, int[] districts, ref int count, ref int nextId, int capacity)
+        double[] prices, DateTime[] dates, bool[] rented, int[] districts, ref int count, ref int nextId, int capacity,
+        int[] distIds, string[] distNames, bool[] distActive, int distCount)
         {
             if (count == capacity) { Console.WriteLine("Сховище заповнене."); return; }
+            int districtId = SelectActiveDistrict(distIds, distNames, distActive, distCount);
+            if (districtId == -1) { Console.WriteLine("Спочатку додайте активний район у довіднику (пункт 7)."); return; }
             string address = ReadText("Адреса: ");
             int roomCount = ReadInt("Кількість кімнат (1–10): ", 1, 10);
             double area = ReadDouble("Площа, кв. м (10–1000): ", 10, 1000);
@@ -241,7 +249,6 @@ namespace RentHousing
             double price = ReadDouble("Ціна за місяць, грн (0–1000000): ", 0, 1000000);
             DateTime pubDate = ReadDate("Дата публікації (дд.мм.рррр): ");
             bool isRentedFlag = ReadBool("Чи здано (так/ні): ");
-            int districtId = ReadInt("Код району (1–10): ", 1, 10);
             ids[count] = nextId++; addresses[count] = address; rooms[count] = roomCount;
             areas[count] = area; floors[count] = floor; prices[count] = price;
             dates[count] = pubDate; rented[count] = isRentedFlag; districts[count] = districtId;
@@ -249,25 +256,37 @@ namespace RentHousing
             Console.WriteLine($"\nДодано оголошення №{ids[count - 1]}.");
         }
         static void ShowAllListings(int[] ids, string[] addresses, int[] rooms, double[] areas, int[] floors,
-        double[] prices, DateTime[] dates, bool[] rented, int[] districts, int count)
+        double[] prices, DateTime[] dates, bool[] rented, int[] districts, int count,
+        int[] distIds, string[] distNames, int distCount)
         {
             if (count == 0) { Console.WriteLine("Записів поки немає."); return; }
-            Console.WriteLine($"{"№",4} {"Адреса",-24} {"Кімн",5} {"Площа",7} {"Пов",4} {"Ціна, грн",11} {"Дата",12} {"Здано",7} {"Район",6}\n" + new string('-', 88));
+            Console.WriteLine($"{"№",4} {"Адреса",-22} {"Кімн",5} {"Площа",7} {"Пов",4} {"Ціна, грн",11} {"Дата",12} {"Здано",6} {"Район",-14}\n" + new string('-', 93));
             for (int i = 0; i < count; i++)
-                Console.WriteLine($"{ids[i],4} {addresses[i],-24} {rooms[i],5} {areas[i],7:F1} {floors[i],4} {prices[i],11:F2} {dates[i],12:dd.MM.yyyy} {(rented[i] ? "так" : "ні"),7} {districts[i],6}");
+            {
+                string dName = DistrictName(distIds, distNames, distCount, districts[i]);
+                Console.WriteLine($"{ids[i],4} {addresses[i],-22} {rooms[i],5} {areas[i],7:F1} {floors[i],4} {prices[i],11:F2} {dates[i],12:dd.MM.yyyy} {(rented[i] ? "так" : "ні"),6} {dName,-14}");
+            }
+            Console.WriteLine(new string('-', 93) + $"\nЗаписів: {count}.");
+        }
+        static int FindIndexById(int[] ids, int count, int id)
+        {
+            for (int i = 0; i < count; i++) if (ids[i] == id) return i;
+            return -1;
         }
         static void SearchListings(int[] ids, string[] addresses, int[] rooms, double[] areas, int[] floors,
-        double[] prices, DateTime[] dates, bool[] rented, int[] districts, int count)
+        double[] prices, DateTime[] dates, bool[] rented, int[] districts, int count,
+        int[] distIds, string[] distNames, int distCount)
         {
             if (count == 0) { Console.WriteLine("Сховище порожнє."); return; }
             string query = ReadText("Частина адреси: ", 1);
             int found = 0;
             for (int i = 0; i < count; i++)
-                if (addresses[i].Contains(query)) { Console.WriteLine($"№{ids[i]} {addresses[i]} — {prices[i]:F2} грн"); found++; }
+                if (addresses[i].Contains(query)) { Console.WriteLine($"№{ids[i]} {addresses[i]} ({DistrictName(distIds, distNames, distCount, districts[i])}) — {prices[i]:F2} грн"); found++; }
             if (found == 0) Console.WriteLine("Нічого не знайдено.");
         }
         static void EditListing(int[] ids, string[] addresses, int[] rooms, double[] areas, int[] floors,
-        double[] prices, DateTime[] dates, bool[] rented, int[] districts, int count)
+        double[] prices, DateTime[] dates, bool[] rented, int[] districts, int count,
+        int[] distIds, string[] distNames, bool[] distActive, int distCount)
         {
             if (count == 0) { Console.WriteLine("Сховище порожнє."); return; }
             int id = ReadInt("Номер оголошення: ", 1, int.MaxValue);
@@ -318,7 +337,7 @@ namespace RentHousing
                 dates[count] = new DateTime(2026, 11, 10 + i * 4); rented[count] = rn[i]; districts[count] = ds[i];
                 count++;
             }
-            Console.WriteLine($"Додано 6 тестових оголошень.");
+            Console.WriteLine("Додано 6 тестових оголошень.");
         }
     }
 }
