@@ -47,6 +47,52 @@ namespace RentHousing
             Console.Clear();
         }
 
+        static int ReadInt(string prompt, int min, int max)
+        {
+            while (true)
+            {
+                Console.Write(prompt);
+                string input = Console.ReadLine();
+
+                if (!int.TryParse(input, out int value))
+                {
+                    Console.WriteLine("Помилка: введено не ціле число. Спробуйте ще раз.");
+                    continue;
+                }
+
+                if (value < min || value > max)
+                {
+                    Console.WriteLine($"Помилка: число має бути в межах від {min} до {max}.");
+                    continue;
+                }
+
+                return value;
+            }
+        }
+
+        static double ReadDouble(string prompt, double min, double max)
+        {
+            while (true)
+            {
+                Console.Write(prompt);
+                string input = Console.ReadLine();
+
+                if (!double.TryParse(input, out double value))
+                {
+                    Console.WriteLine("Помилка: введено не число. Спробуйте ще раз.");
+                    continue;
+                }
+
+                if (value < min || value > max)
+                {
+                    Console.WriteLine($"Помилка: значення має бути в межах від {min} до {max}.");
+                    continue;
+                }
+
+                return value;
+            }
+        }
+
         static void ShowAbout()
         {
             Console.WriteLine("=== Довідка про застосунок ===");
@@ -79,19 +125,8 @@ namespace RentHousing
         static void RunPricePerSqmCalculator()
         {
             Console.WriteLine("=== Розрахунок ціни за квадратний метр ===");
-            Console.Write("Введіть місячну вартість оренди (грн): ");
-            if (!double.TryParse(Console.ReadLine(), out double price) || price <= 0)
-            {
-                Console.WriteLine("Помилка: ціна має бути додатним числом.");
-                return;
-            }
-
-            Console.Write("Введіть площу житла (кв. м): ");
-            if (!double.TryParse(Console.ReadLine(), out double area) || area <= 0)
-            {
-                Console.WriteLine("Помилка: площа має бути додатним числом.");
-                return;
-            }
+            double price = ReadDouble("Введіть місячну вартість оренди (від 500 до 1000000 грн): ", 500, 1000000);
+            double area = ReadDouble("Введіть площу житла (від 10 до 1000 кв. м): ", 10, 1000);
 
             double pricePerSqm = CalculatePricePerSqm(price, area);
             Console.WriteLine($"\nВартість 1 кв. м становить: {pricePerSqm:F2} грн/м²");
@@ -100,7 +135,11 @@ namespace RentHousing
         static void RunRentTabulation()
         {
             Console.WriteLine("=== Розрахунок вартості оренди залежно від площі ===");
-            PrintRentTabulation(25.0, 75.0, 5.5);
+            double fromArea = ReadDouble("Введіть початкову площу (від 10 до 500 м²): ", 10, 500);
+            double toArea = ReadDouble($"Введіть кінцеву площу (від {fromArea} до 1000 м²): ", fromArea, 1000);
+            double step = ReadDouble("Введіть крок площі (від 0,5 до 100 м²): ", 0.5, 100);
+
+            PrintRentTabulation(fromArea, toArea, step);
         }
 
         static void PrintRentTabulation(double fromArea, double toArea, double step)
@@ -122,20 +161,8 @@ namespace RentHousing
         static void ShowDistrictsRoomsTable()
         {
             Console.WriteLine("=== Кількість доступних квартир за районами та кімнатами ===");
-
-            Console.Write("Введіть кількість районів (рядків, від 1 до 20): ");
-            if (!int.TryParse(Console.ReadLine(), out int districts) || districts <= 0 || districts > 20)
-            {
-                Console.WriteLine("Помилка: кількість районів має бути цілим числом від 1 до 20.");
-                return;
-            }
-
-            Console.Write("Введіть максимальну кількість кімнат (стовпців, від 1 до 10): ");
-            if (!int.TryParse(Console.ReadLine(), out int roomTypes) || roomTypes <= 0 || roomTypes > 10)
-            {
-                Console.WriteLine("Помилка: кількість кімнат має бути цілим числом від 1 до 10.");
-                return;
-            }
+            int districts = ReadInt("Введіть кількість районів (рядків, від 1 до 20): ", 1, 20);
+            int roomTypes = ReadInt("Введіть максимальну кількість кімнат (стовпців, від 1 до 10): ", 1, 10);
 
             Console.WriteLine();
 
