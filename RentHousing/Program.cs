@@ -33,8 +33,13 @@ namespace RentHousing
                         Pause();
                         break;
                     case "6": PrintRentPricesTable(rentPrices, count); Pause(); break;
-                    case "7": ShowRentStatistics(rentPrices, count); Pause(); break;
-                    case "8": RunValueVsReferenceDemo(); Pause(); break;
+                    case "7":
+                        int numberToRemove = ReadInt("Введіть номер позиції для видалення: ", 1, 100);
+                        RemoveAt(rentPrices, ref count, numberToRemove - 1);
+                        Pause();
+                        break;
+                    case "8": ShowRentStatistics(rentPrices, count); Pause(); break;
+                    case "9": RunValueVsReferenceDemo(); Pause(); break;
                     case "0": running = false; Console.WriteLine("Роботу завершено. До побачення!"); break;
                     default: Console.WriteLine("Помилка: немає такого пункту меню. Спробуйте ще раз."); Pause(); break;
                 }
@@ -48,10 +53,11 @@ namespace RentHousing
             Console.WriteLine("2 — розрахунок вартості оренди за площею (табулювання)");
             Console.WriteLine("3 — звіт за районами та кімнатами (таблиця на два входи)");
             Console.WriteLine("4 — розрахунок ціни за квадратний метр");
-            Console.WriteLine("5 — додати ціну оренди до списку");
-            Console.WriteLine("6 — вивести таблицю збережених цін оренди");
-            Console.WriteLine("7 — показати статистику цін оренди");
-            Console.WriteLine("8 — дослід: передавання за значенням і за посиланням");
+            Console.WriteLine("5 — додати значення (ціну оренди)");
+            Console.WriteLine("6 — вивести таблицю збережених цін");
+            Console.WriteLine("7 — видалити за номером");
+            Console.WriteLine("8 — показати статистику");
+            Console.WriteLine("9 — дослід: передавання за значенням і за посиланням");
             Console.WriteLine("0 — вихід");
             Console.Write("Ваш вибір: ");
         }
@@ -114,6 +120,7 @@ namespace RentHousing
         static void RunValueVsReferenceDemo()
         {
             Console.WriteLine("=== Дослід: значимий тип (int) проти посилального (double[]) ===");
+
             int rooms = 2;
             Console.WriteLine($"1. Значимий тип (кількість кімнат): до виклику = {rooms}");
             TryChangeValueType(rooms);
@@ -134,7 +141,24 @@ namespace RentHousing
             }
             prices[count] = newPrice;
             count++;
-            Console.WriteLine($"Ціну {newPrice:F2} грн успішно додано.");
+            Console.WriteLine($"Ціну {newPrice:F2} грн успішно додано. Усього записів: {count}.");
+        }
+
+        static void RemoveAt(double[] values, ref int count, int index)
+        {
+            if (index < 0 || index >= count)
+            {
+                Console.WriteLine("Помилка: елемента з таким номером не існує.");
+                return;
+            }
+
+            double removedValue = values[index];
+            for (int i = index; i < count - 1; i++)
+            {
+                values[i] = values[i + 1];
+            }
+            count--;
+            Console.WriteLine($"Позицію №{index + 1} ({removedValue:F2} грн) видалено. Залишилось записів: {count}.");
         }
 
         static void PrintRentPricesTable(double[] prices, int count)
@@ -145,56 +169,98 @@ namespace RentHousing
                 Console.WriteLine("Список порожній. Додайте хоча б одне значення.");
                 return;
             }
+
             Console.WriteLine($"{"№",5}{"Ціна оренди, грн",20}");
             Console.WriteLine(new string('-', 25));
             for (int i = 0; i < count; i++)
+            {
                 Console.WriteLine($"{i + 1,5}{prices[i],20:F2}");
+            }
         }
 
         static void FindMaxRentPrice(double[] prices, int count, out double maxPrice, out int maxNumber)
         {
-            if (count <= 0) { maxPrice = 0; maxNumber = -1; return; }
+            if (count <= 0)
+            {
+                maxPrice = 0;
+                maxNumber = -1;
+                return;
+            }
+
             maxPrice = prices[0];
             maxNumber = 1;
             for (int i = 1; i < count; i++)
-                if (prices[i] > maxPrice) { maxPrice = prices[i]; maxNumber = i + 1; }
+            {
+                if (prices[i] > maxPrice)
+                {
+                    maxPrice = prices[i];
+                    maxNumber = i + 1;
+                }
+            }
         }
 
         static void CalculateRentStats(double[] prices, int count, out double sum, out double average)
         {
             sum = 0;
-            for (int i = 0; i < count; i++) sum += prices[i];
+            for (int i = 0; i < count; i++)
+            {
+                sum += prices[i];
+            }
             average = count > 0 ? sum / count : 0;
         }
 
         static void ShowRentStatistics(double[] prices, int count)
         {
             Console.WriteLine("=== Статистика цін оренди ===");
-            if (count == 0) { Console.WriteLine("Список порожній. Немає даних для статистики."); return; }
+            if (count == 0)
+            {
+                Console.WriteLine("Список порожній. Немає даних для статистики.");
+                return;
+            }
+
             FindMaxRentPrice(prices, count, out double maxPrice, out int maxNumber);
             CalculateRentStats(prices, count, out double totalSum, out double averagePrice);
-            Console.WriteLine($"Кількість квартир: {count}\nСумарна вартість: {totalSum:F2} грн\nСередня ціна: {averagePrice:F2} грн\nНайдорожча: {maxPrice:F2} грн (№{maxNumber})");
+
+            Console.WriteLine($"Кількість квартир: {count}");
+            Console.WriteLine($"Сумарна місячна вартість: {totalSum:F2} грн");
+            Console.WriteLine($"Середня ціна оренди: {averagePrice:F2} грн");
+            Console.WriteLine($"Найдорожча пропозиція: {maxPrice:F2} грн (позиція №{maxNumber})");
         }
 
         static void ShowAbout()
         {
             Console.WriteLine("=== Довідка про застосунок ===");
-            Console.WriteLine("Тема №27: Оренда житла\nСутності: Користувач, Оголошення (головна), Район (довідник).");
-            Console.WriteLine("Поля головної сутності (9): код (int), адреса (string), кімнати (int), площа (double), поверх (int), ціна (double), дата (DateTime), здано (bool), код району (int).");
+            Console.WriteLine("Тема №27: Оренда житла");
+            Console.WriteLine("Сутності: Користувач, Оголошення (головна), Район (довідник).");
+            Console.WriteLine("\nПоля головної сутності «Оголошення» (9 полів):");
+            Console.WriteLine("  1. int — код оголошення");
+            Console.WriteLine("  2. string — адреса");
+            Console.WriteLine("  3. int — кількість кімнат");
+            Console.WriteLine("  4. double — площа (кв. м)");
+            Console.WriteLine("  5. int — поверх");
+            Console.WriteLine("  6. double — ціна за місяць (грн)");
+            Console.WriteLine("  7. DateTime — дата публікації");
+            Console.WriteLine("  8. bool — чи здано");
+            Console.WriteLine("  9. int — код району (із довідника)");
+            Console.WriteLine("\nПідсумкова величина: середня ціна за квадратний метр по районах.");
         }
-
-        static double CalculateTotalRent(double area, double ratePerSqm) => area * ratePerSqm + 15.0 * Math.Sqrt(area);
-
-        static double CalculatePricePerSqm(double monthlyPrice, double area) => monthlyPrice / area;
-
+        static double CalculateTotalRent(double area, double ratePerSqm)
+        {
+            double baseRent = area * ratePerSqm;
+            return baseRent + 15.0 * Math.Sqrt(area);
+        }
+        static double CalculatePricePerSqm(double monthlyPrice, double area)
+        {
+            return monthlyPrice / area;
+        }
         static void RunPricePerSqmCalculator()
         {
             Console.WriteLine("=== Розрахунок ціни за квадратний метр ===");
             double price = ReadDouble("Введіть місячну вартість оренди (від 500 до 1000000 грн): ", 500, 1000000);
             double area = ReadDouble("Введіть площу житла (від 10 до 1000 кв. м): ", 10, 1000);
-            Console.WriteLine($"\nВартість 1 кв. м становить: {CalculatePricePerSqm(price, area):F2} грн/м²");
+            double pricePerSqm = CalculatePricePerSqm(price, area);
+            Console.WriteLine($"\nВартість 1 кв. м становить: {pricePerSqm:F2} грн/м²");
         }
-
         static void RunRentTabulation()
         {
             Console.WriteLine("=== Розрахунок вартості оренди залежно від площі ===");
@@ -203,26 +269,32 @@ namespace RentHousing
             double step = ReadDouble("Введіть крок площі (від 0,5 до 100 м²): ", 0.5, 100);
             PrintRentTabulation(fromArea, toArea, step);
         }
-
         static void PrintRentTabulation(double fromArea, double toArea, double step)
         {
             double ratePerSqm = 280.0;
-            Console.WriteLine($"\n{"Площа, м²",12}{"Оренда, грн",16}{"Разом з утрим.",18}\n" + new string('-', 46));
+            Console.WriteLine("\nБазова ставка: 280 грн/кв.м + обслуговування (15 * sqrt(площа))\n");
+            Console.WriteLine($"{"Площа, м²",12}{"Оренда, грн",16}{"Разом з утрим.",18}");
+            Console.WriteLine(new string('-', 46));
             for (double area = fromArea; area <= toArea + 1e-9; area += step)
-                Console.WriteLine($"{area,12:F1}{area * ratePerSqm,16:F2}{CalculateTotalRent(area, ratePerSqm),18:F2}");
+            {
+                double baseRent = area * ratePerSqm;
+                double totalRent = CalculateTotalRent(area, ratePerSqm);
+                Console.WriteLine($"{area,12:F1}{baseRent,16:F2}{totalRent,18:F2}");
+            }
         }
-
         static void ShowDistrictsRoomsTable()
         {
             Console.WriteLine("=== Кількість доступних квартир за районами та кімнатами ===");
             int districts = ReadInt("Введіть кількість районів (рядків, від 1 до 20): ", 1, 20);
             int roomTypes = ReadInt("Введіть максимальну кількість кімнат (стовпців, від 1 до 10): ", 1, 10);
             Console.WriteLine();
-
             int[] colTotals = new int[roomTypes];
             int grandTotal = 0;
             Console.Write($"{"Район / Кімнати",-18}");
-            for (int room = 1; room <= roomTypes; room++) Console.Write($"{room + "-кімн.",10}");
+            for (int room = 1; room <= roomTypes; room++)
+            {
+                Console.Write($"{room + "-кімн.",10}");
+            }
             Console.WriteLine($"{"Разом",12}");
             int lineWidth = 18 + roomTypes * 10 + 12;
             Console.WriteLine(new string('-', lineWidth));
@@ -242,7 +314,10 @@ namespace RentHousing
             }
             Console.WriteLine(new string('-', lineWidth));
             Console.Write($"{"Разом",-18}");
-            for (int r = 0; r < roomTypes; r++) Console.Write($"{colTotals[r],10}");
+            for (int r = 0; r < roomTypes; r++)
+            {
+                Console.Write($"{colTotals[r],10}");
+            }
             Console.WriteLine($"{grandTotal,12}");
         }
     }
