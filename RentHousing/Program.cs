@@ -30,7 +30,7 @@ namespace RentHousing
                         Pause();
                         break;
                     case "2":
-                        Console.WriteLine("Поки не зроблено.");
+                        ShowRentTabulation();
                         Pause();
                         break;
                     case "3":
@@ -59,7 +59,7 @@ namespace RentHousing
         static void ShowAbout()
         {
             Console.WriteLine("=== Довідка про застосунок ===");
-            Console.WriteLine("Оренда житла");
+            Console.WriteLine("Тема №27: Оренда житла");
             Console.WriteLine("Сутності: Користувач, Оголошення (головна), Район (довідник).");
             Console.WriteLine("\nПоля головної сутності «Оголошення» (9 полів):");
             Console.WriteLine("  1. int — код оголошення");
@@ -72,6 +72,28 @@ namespace RentHousing
             Console.WriteLine("  8. bool — чи здано");
             Console.WriteLine("  9. int — код району (із довідника)");
             Console.WriteLine("\nПідсумкова величина: середня ціна за квадратний метр по районах.");
+        }
+
+        static void ShowRentTabulation()
+        {
+            Console.WriteLine("=== Розрахунок вартості оренди залежно від площі ===");
+            Console.WriteLine("Формула: базова ставка 280 грн/кв.м + обслуговування (15 * sqrt(площа))\n");
+
+            double fromArea = 25.0;
+            double toArea = 75.0;
+            double step = 5.5;
+            double ratePerSqm = 280.0;
+
+            Console.WriteLine($"{"Площа, м²",12}{"Оренда, грн",16}{"Разом з утрим.",18}");
+            Console.WriteLine(new string('-', 46));
+
+            for (double area = fromArea; area <= toArea + 1e-9; area += step)
+            {
+                double baseRent = area * ratePerSqm;
+                double totalRent = baseRent + 15.0 * Math.Sqrt(area);
+
+                Console.WriteLine($"{area,12:F1}{baseRent,16:F2}{totalRent,18:F2}");
+            }
         }
     }
 }
