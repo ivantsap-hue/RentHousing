@@ -22,6 +22,7 @@ namespace RentHousing
                     case "1": ShowAbout(); Pause(); break;
                     case "2": ShowRentTabulation(); Pause(); break;
                     case "3": ShowDistrictsRoomsTable(); Pause(); break;
+                    case "4": RunPricePerSqmCalculator(); Pause(); break;
                     case "0": running = false; Console.WriteLine("Роботу завершено. До побачення!"); break;
                     default: Console.WriteLine("Помилка: немає такого пункту меню. Спробуйте ще раз."); Pause(); break;
                 }
@@ -34,6 +35,7 @@ namespace RentHousing
             Console.WriteLine("1 — довідка про програму та сутність");
             Console.WriteLine("2 — розрахунок вартості оренди за площею (табулювання)");
             Console.WriteLine("3 — звіт за районами та кімнатами (таблиця на два входи)");
+            Console.WriteLine("4 — розрахунок ціни за квадратний метр");
             Console.WriteLine("0 — вихід");
             Console.Write("Ваш вибір: ");
         }
@@ -63,6 +65,38 @@ namespace RentHousing
             Console.WriteLine("\nПідсумкова величина: середня ціна за квадратний метр по районах.");
         }
 
+        static double CalculateTotalRent(double area, double ratePerSqm)
+        {
+            double baseRent = area * ratePerSqm;
+            return baseRent + 15.0 * Math.Sqrt(area);
+        }
+
+        static double CalculatePricePerSqm(double monthlyPrice, double area)
+        {
+            return monthlyPrice / area;
+        }
+
+        static void RunPricePerSqmCalculator()
+        {
+            Console.WriteLine("=== Розрахунок ціни за квадратний метр ===");
+            Console.Write("Введіть місячну вартість оренди (грн): ");
+            if (!double.TryParse(Console.ReadLine(), out double price) || price <= 0)
+            {
+                Console.WriteLine("Помилка: ціна має бути додатним числом.");
+                return;
+            }
+
+            Console.Write("Введіть площу житла (кв. м): ");
+            if (!double.TryParse(Console.ReadLine(), out double area) || area <= 0)
+            {
+                Console.WriteLine("Помилка: площа має бути додатним числом.");
+                return;
+            }
+
+            double pricePerSqm = CalculatePricePerSqm(price, area);
+            Console.WriteLine($"\nВартість 1 кв. м становить: {pricePerSqm:F2} грн/м²");
+        }
+
         static void ShowRentTabulation()
         {
             Console.WriteLine("=== Розрахунок вартості оренди залежно від площі ===");
@@ -79,7 +113,7 @@ namespace RentHousing
             for (double area = fromArea; area <= toArea + 1e-9; area += step)
             {
                 double baseRent = area * ratePerSqm;
-                double totalRent = baseRent + 15.0 * Math.Sqrt(area);
+                double totalRent = CalculateTotalRent(area, ratePerSqm);
 
                 Console.WriteLine($"{area,12:F1}{baseRent,16:F2}{totalRent,18:F2}");
             }
