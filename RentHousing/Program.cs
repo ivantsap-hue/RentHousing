@@ -32,8 +32,9 @@ namespace RentHousing
             bool[] userActive = new bool[UserCap];
             int userCount = 0, nextUserId = 1;
 
-            EnsureDefaultAdmin(userIds, logins, hashes, fullNames, roles, userActive, ref userCount, ref nextUserId);
-            LoadListings(ids, addresses, rooms, areas, floors, prices, dates, isRented, districtIds, ref count, ref nextId, Cap);
+            LoadAllEntities(distIds, distNames, distActive, ref distCount, ref nextDistId, DistCap,
+                userIds, logins, hashes, fullNames, roles, userActive, ref userCount, ref nextUserId, UserCap,
+                ids, addresses, rooms, areas, floors, prices, dates, isRented, districtIds, ref count, ref nextId, Cap);
             Console.WriteLine();
 
             bool appRunning = true;
@@ -55,85 +56,135 @@ namespace RentHousing
 
                 Console.Clear();
                 Console.WriteLine($"Вітаємо, {fullNames[uIdx]}! Ваша роль: {roles[uIdx]}\n");
-                RunSessionMenu(roles[uIdx], uIdx, hashes, ids, addresses, rooms, areas, floors, prices, dates, isRented, districtIds, ref count, ref nextId, Cap, distIds, distNames, distActive, ref distCount, ref nextDistId, DistCap);
+                RunSessionMenu(roles[uIdx], uIdx, hashes, ids, addresses, rooms, areas, floors, prices, dates, isRented, districtIds, ref count, ref nextId, Cap,
+                    distIds, distNames, distActive, ref distCount, ref nextDistId, DistCap,
+                    userIds, logins, fullNames, roles, userActive, ref userCount, ref nextUserId, UserCap);
             }
         }
 
         static string PathTo(string name) => Path.Combine(AppContext.BaseDirectory, name);
 
-        static bool SaveListings(int[] ids, string[] addr, int[] rm, double[] ar, int[] fl, double[] pr, DateTime[] dt, bool[] rn, int[] dId, int cnt)
+        static void SaveAllEntities(int[] dIds, string[] dNames, bool[] dAct, int dCnt,
+            int[] uIds, string[] logins, int[] hashes, string[] names, string[] roles, bool[] uAct, int uCnt,
+            int[] ids, string[] addr, int[] rm, double[] ar, int[] fl, double[] pr, DateTime[] dt, bool[] rn, int[] dId, int cnt)
         {
-            string path = PathTo("listings.txt");
-            string[] lines = new string[cnt];
-            for (int i = 0; i < cnt; i++)
+            try
             {
-                lines[i] = ids[i] + ";" + addr[i] + ";" + rm[i] + ";"
-                         + ar[i].ToString(CultureInfo.InvariantCulture) + ";" + fl[i] + ";"
-                         + pr[i].ToString(CultureInfo.InvariantCulture) + ";"
-                         + dt[i].ToString("dd.MM.yyyy", CultureInfo.InvariantCulture) + ";"
-                         + rn[i] + ";" + dId[i];
+                string[] dLines = new string[dCnt];
+                for (int i = 0; i < dCnt; i++) dLines[i] = dIds[i] + ";" + dNames[i] + ";" + dAct[i];
+                File.WriteAllLines(PathTo("districts.txt"), dLines, Encoding.UTF8);
+
+                string[] uLines = new string[uCnt];
+                for (int i = 0; i < uCnt; i++) uLines[i] = uIds[i] + ";" + logins[i] + ";" + hashes[i] + ";" + names[i] + ";" + roles[i] + ";" + uAct[i];
+                File.WriteAllLines(PathTo("users.txt"), uLines, Encoding.UTF8);
+
+                string[] lLines = new string[cnt];
+                for (int i = 0; i < cnt; i++)
+                {
+                    lLines[i] = ids[i] + ";" + addr[i] + ";" + rm[i] + ";" + ar[i].ToString(CultureInfo.InvariantCulture) + ";" + fl[i] + ";"
+                              + pr[i].ToString(CultureInfo.InvariantCulture) + ";" + dt[i].ToString("dd.MM.yyyy", CultureInfo.InvariantCulture) + ";" + rn[i] + ";" + dId[i];
+                }
+                File.WriteAllLines(PathTo("listings.txt"), lLines, Encoding.UTF8);
+
+                Console.WriteLine($"Усі три сутності збережено (райони: {dCnt}, користувачі: {uCnt}, оголошення: {cnt}).");
             }
-            try { File.WriteAllLines(path, lines, Encoding.UTF8); Console.WriteLine($"Збережено оголошень: {cnt}."); return true; }
-            catch (IOException e) { Console.WriteLine($"Помилка запису: {e.Message}"); return false; }
+            catch (IOException e) { Console.WriteLine($"Помилка збереження: {e.Message}"); }
         }
 
-        static void LoadListings(int[] ids, string[] addr, int[] rm, double[] ar, int[] fl, double[] pr, DateTime[] dt, bool[] rn, int[] dId,
-            ref int cnt, ref int nextId, int cap)
+        static void LoadAllEntities(int[] dIds, string[] dNames, bool[] dAct, ref int dCnt, ref int nextD, int dCap,
+            int[] uIds, string[] logins, int[] hashes, string[] names, string[] roles, bool[] uAct, ref int uCnt, ref int nextU, int uCap,
+            int[] ids, string[] addr, int[] rm, double[] ar, int[] fl, double[] pr, DateTime[] dt, bool[] rn, int[] dId, ref int cnt, ref int nextId, int cap)
         {
-            string path = PathTo("listings.txt");
-            if (!File.Exists(path)) { Console.WriteLine("Файл listings.txt не знайдено — стартуємо з порожнього сховища."); return; }
-
-            cnt = 0;
-            int maxId = 0;
-            string[] lines = File.ReadAllLines(path, Encoding.UTF8);
-
-            for (int i = 0; i < lines.Length; i++)
+            // 1. Довідник районів (першим!)
+            string dPath = PathTo("districts.txt");
+            if (File.Exists(dPath))
             {
-                if (lines[i].Trim().Length == 0) continue;
-                if (cnt == cap) break;
-
-                string[] p = lines[i].Split(';');
-                if (p.Length != 9) continue;
-
-                if (!int.TryParse(p[0], out int id)) continue;
-                if (!int.TryParse(p[2], out int roomsVal)) continue;
-                if (!double.TryParse(p[3], NumberStyles.Float, CultureInfo.InvariantCulture, out double areaVal)) continue;
-                if (!int.TryParse(p[4], out int floorVal)) continue;
-                if (!double.TryParse(p[5], NumberStyles.Float, CultureInfo.InvariantCulture, out double priceVal)) continue;
-                if (!DateTime.TryParseExact(p[6], "dd.MM.yyyy", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime dateVal)) continue;
-                if (!bool.TryParse(p[7], out bool rentedVal)) continue;
-                if (!int.TryParse(p[8], out int distVal)) continue;
-
-                ids[cnt] = id; addr[cnt] = p[1]; rm[cnt] = roomsVal; ar[cnt] = areaVal;
-                fl[cnt] = floorVal; pr[cnt] = priceVal; dt[cnt] = dateVal; rn[cnt] = rentedVal; dId[cnt] = distVal;
-                cnt++;
-                if (id > maxId) maxId = id;
+                dCnt = 0; int maxD = 0;
+                foreach (string line in File.ReadAllLines(dPath, Encoding.UTF8))
+                {
+                    if (line.Trim().Length == 0 || dCnt == dCap) continue;
+                    string[] p = line.Split(';');
+                    if (p.Length == 3 && int.TryParse(p[0], out int id) && bool.TryParse(p[2], out bool act))
+                    {
+                        dIds[dCnt] = id; dNames[dCnt] = p[1]; dAct[dCnt] = act; dCnt++;
+                        if (id > maxD) maxD = id;
+                    }
+                }
+                nextD = maxD + 1;
+                Console.WriteLine($"Завантажено районів: {dCnt}.");
             }
-            nextId = maxId + 1;
-            Console.WriteLine($"Завантажено оголошень: {cnt}.");
+            else Console.WriteLine("Файл districts.txt не знайдено.");
+
+            // 2. Користувачі
+            string uPath = PathTo("users.txt");
+            if (File.Exists(uPath))
+            {
+                uCnt = 0; int maxU = 0;
+                foreach (string line in File.ReadAllLines(uPath, Encoding.UTF8))
+                {
+                    if (line.Trim().Length == 0 || uCnt == uCap) continue;
+                    string[] p = line.Split(';');
+                    if (p.Length == 6 && int.TryParse(p[0], out int id) && int.TryParse(p[2], out int h) && bool.TryParse(p[5], out bool act))
+                    {
+                        uIds[uCnt] = id; logins[uCnt] = p[1]; hashes[uCnt] = h; names[uCnt] = p[3]; roles[uCnt] = p[4]; uAct[uCnt] = act; uCnt++;
+                        if (id > maxU) maxU = id;
+                    }
+                }
+                nextU = maxU + 1;
+                Console.WriteLine($"Завантажено користувачів: {uCnt}.");
+            }
+            if (uCnt == 0)
+            {
+                EnsureDefaultAdmin(uIds, logins, hashes, names, roles, uAct, ref uCnt, ref nextU);
+                Console.WriteLine("Створено адміністратора за замовчуванням (admin / admin123).");
+            }
+
+            // 3. Оголошення (останніми, коли райони вже в пам'яті)
+            string lPath = PathTo("listings.txt");
+            if (File.Exists(lPath))
+            {
+                cnt = 0; int maxId = 0;
+                foreach (string line in File.ReadAllLines(lPath, Encoding.UTF8))
+                {
+                    if (line.Trim().Length == 0 || cnt == cap) continue;
+                    string[] p = line.Split(';');
+                    if (p.Length != 9) continue;
+                    if (!int.TryParse(p[0], out int id) || !int.TryParse(p[2], out int rVal) ||
+                        !double.TryParse(p[3], NumberStyles.Float, CultureInfo.InvariantCulture, out double aVal) ||
+                        !int.TryParse(p[4], out int fVal) ||
+                        !double.TryParse(p[5], NumberStyles.Float, CultureInfo.InvariantCulture, out double pVal) ||
+                        !DateTime.TryParseExact(p[6], "dd.MM.yyyy", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime dtVal) ||
+                        !bool.TryParse(p[7], out bool rnVal) || !int.TryParse(p[8], out int distVal)) continue;
+
+                    ids[cnt] = id; addr[cnt] = p[1]; rm[cnt] = rVal; ar[cnt] = aVal; fl[cnt] = fVal; pr[cnt] = pVal; dt[cnt] = dtVal; rn[cnt] = rnVal; dId[cnt] = distVal;
+                    cnt++; if (id > maxId) maxId = id;
+                }
+                nextId = maxId + 1;
+                Console.WriteLine($"Завантажено оголошень: {cnt}.");
+            }
+            else Console.WriteLine("Файл listings.txt не знайдено.");
         }
 
         static bool IsAdmin(string role) => role == "адміністратор";
 
         static void RunSessionMenu(string role, int uIdx, int[] hashes, int[] ids, string[] addr, int[] rm, double[] ar, int[] fl, double[] pr, DateTime[] dt, bool[] rn, int[] dId,
-            ref int cnt, ref int nextId, int cap, int[] dIds, string[] dNames, bool[] dAct, ref int dCnt, ref int nextD, int dCap)
+            ref int cnt, ref int nextId, int cap, int[] dIds, string[] dNames, bool[] dAct, ref int dCnt, ref int nextD, int dCap,
+            int[] uIds, string[] logins, string[] names, string[] roles, bool[] uAct, ref int uCnt, ref int nextU, int uCap)
         {
             bool loggedIn = true;
             while (loggedIn)
             {
                 if (IsAdmin(role))
                 {
-                    Console.WriteLine("=== Меню адміністратора ===\n1 — усі | 2 — додати | 3 — пошук | 4 — змінити | 5 — видалити\n6 — зведена | 7 — зберегти | 8 — завантажити | 9 — довідник | 10 — підсумки | 11 — тест-дані | 12 — пароль | 0 — вихід");
+                    Console.WriteLine("=== Меню адміністратора ===\n1 — усі | 2 — додати | 3 — пошук | 4 — змінити | 5 — видалити\n6 — зведена | 7 — зберегти все | 8 — завантажити все | 9 — довідник | 10 — підсумки | 11 — тест-дані | 12 — пароль | 0 — вихід");
                 }
                 else
                 {
                     Console.WriteLine("=== Меню користувача ===\n1 — усі | 2 — пошук | 3 — зведена | 4 — змінити пароль | 0 — вихід");
                 }
-
                 Console.Write("Вибір: ");
                 string ch = Normalize(Console.ReadLine());
                 Console.WriteLine();
-
                 if (!IsAdmin(role))
                 {
                     switch (ch)
@@ -156,8 +207,8 @@ namespace RentHousing
                         case "4": EditListing(role, ids, addr, pr, cnt); Pause(); break;
                         case "5": DeleteListing(role, ids, addr, rm, ar, fl, pr, dt, rn, dId, ref cnt); Pause(); break;
                         case "6": RunPivot(dId, rm, pr, cnt, dIds, dNames, dCnt); Pause(); break;
-                        case "7": SaveListings(ids, addr, rm, ar, fl, pr, dt, rn, dId, cnt); Pause(); break;
-                        case "8": LoadListings(ids, addr, rm, ar, fl, pr, dt, rn, dId, ref cnt, ref nextId, cap); Pause(); break;
+                        case "7": SaveAllEntities(dIds, dNames, dAct, dCnt, uIds, logins, hashes, names, roles, uAct, uCnt, ids, addr, rm, ar, fl, pr, dt, rn, dId, cnt); Pause(); break;
+                        case "8": LoadAllEntities(dIds, dNames, dAct, ref dCnt, ref nextD, dCap, uIds, logins, hashes, names, roles, uAct, ref uCnt, ref nextU, uCap, ids, addr, rm, ar, fl, pr, dt, rn, dId, ref cnt, ref nextId, cap); Pause(); break;
                         case "9": ManageDistricts(role, dIds, dNames, dAct, ref dCnt, ref nextD, dCap); Pause(); break;
                         case "10": ShowSummary(ids, pr, ar, cnt); Pause(); break;
                         case "11": SeedAll(role, ids, addr, rm, ar, fl, pr, dt, rn, dId, ref cnt, ref nextId, cap, dIds, dNames, dAct, ref dCnt, ref nextD, dCap); Pause(); break;
@@ -168,7 +219,6 @@ namespace RentHousing
                 }
             }
         }
-
         static void ChangePassword(int uIdx, int[] hashes)
         {
             if (PasswordHash(ReadPassword("Поточний пароль: ")) != hashes[uIdx]) { Console.WriteLine("Неправильний поточний пароль."); return; }
