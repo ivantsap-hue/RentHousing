@@ -46,9 +46,18 @@ namespace RentHousing
                         SeedListings(ids, addresses, rooms, areas, floors, prices, publishedDates, isRented, districtIds, ref count, ref nextId, Capacity);
                         Pause();
                         break;
-                    case "4": ShowAbout(); Pause(); break;
-                    case "5": RunRentTabulation(); Pause(); break;
-                    case "6": ShowDistrictsRoomsTable(); Pause(); break;
+                    case "4":
+                        int pos = ReadInt("Введіть порядковий номер рядка для видалення: ", 1, Capacity);
+                        RemoveListingAt(ids, addresses, rooms, areas, floors, prices, publishedDates, isRented, districtIds, ref count, pos - 1);
+                        Pause();
+                        break;
+                    case "5":
+                        ShowRentStatistics(ids, addresses, prices, areas, count);
+                        Pause();
+                        break;
+                    case "6": ShowAbout(); Pause(); break;
+                    case "7": RunRentTabulation(); Pause(); break;
+                    case "8": ShowDistrictsRoomsTable(); Pause(); break;
                     case "0": running = false; Console.WriteLine("Роботу завершено."); break;
                     default: Console.WriteLine("Помилка: немає такого пункту меню."); Pause(); break;
                 }
@@ -61,9 +70,11 @@ namespace RentHousing
             Console.WriteLine("1 — показати всі оголошення");
             Console.WriteLine("2 — додати оголошення");
             Console.WriteLine("3 — заповнити тестовими оголошеннями");
-            Console.WriteLine("4 — довідка про програму та сутність");
-            Console.WriteLine("5 — розрахунок вартості оренди за площею (табулювання)");
-            Console.WriteLine("6 — звіт за районами та кімнатами (таблиця на два входи)");
+            Console.WriteLine("4 — видалити оголошення за порядковим номером");
+            Console.WriteLine("5 — статистика оголошень (найдорожче та середнє)");
+            Console.WriteLine("6 — довідка про програму та сутність");
+            Console.WriteLine("7 — розрахунок вартості оренди за площею (табулювання)");
+            Console.WriteLine("8 — звіт за районами та кімнатами (таблиця на два входи)");
             Console.WriteLine("0 — вихід");
             Console.Write("Ваш вибір: ");
         }
@@ -198,8 +209,49 @@ namespace RentHousing
             Console.WriteLine($"Додано 6 тестових оголошень. Усього записів: {count}.");
         }
 
+        static void RemoveListingAt(int[] ids, string[] addresses, int[] rooms, double[] areas, int[] floors,
+            double[] prices, DateTime[] dates, bool[] rented, int[] districts,
+            ref int count, int index)
+        {
+            if (index < 0 || index >= count)
+            {
+                Console.WriteLine("Помилка: запису з таким номером не існує.");
+                return;
+            }
+
+            int removedId = ids[index];
+            for (int i = index; i < count - 1; i++)
+            {
+                ids[i] = ids[i + 1];
+                addresses[i] = addresses[i + 1];
+                rooms[i] = rooms[i + 1];
+                areas[i] = areas[i + 1];
+                floors[i] = floors[i + 1];
+                prices[i] = prices[i + 1];
+                dates[i] = dates[i + 1];
+                rented[i] = rented[i + 1];
+                districts[i] = districts[i + 1];
+            }
+            count--;
+            Console.WriteLine($"Оголошення №{removedId} видалено. Залишилось записів: {count}.");
+        }
+        static double CalculateAveragePricePerSqm(double[] priceArr, double[] areaArr, int itemCount)
+        {
+            if (itemCount <= 0) return 0;
+            double totalPricePerSqm = 0;
+            int valid = 0;
+            for (int i = 0; i < itemCount; i++)
+            {
+                if (areaArr[i] > 0)
+                {
+                    totalPricePerSqm += priceArr[i] / areaArr[i];
+                    valid++;
+                }
+            }
+            return valid > 0 ? totalPricePerSqm / valid : 0;
+        }
         static void ShowAllListings(int[] ids, string[] addresses, int[] rooms, double[] areas, int[] floors,
-            double[] prices, DateTime[] dates, bool[] rented, int[] districts, int count)
+        double[] prices, DateTime[] dates, bool[] rented, int[] districts, int count)
         {
             Console.WriteLine("=== Список усіх оголошень ===");
             if (count == 0)
@@ -207,26 +259,42 @@ namespace RentHousing
                 Console.WriteLine("Записів поки немає.");
                 return;
             }
-
             Console.WriteLine($"{"№",4} {"Адреса",-24} {"Кімн",5} {"Площа",7} {"Пов",4} {"Ціна, грн",11} {"Дата",12} {"Здано",7} {"Район",6}");
             Console.WriteLine(new string('-', 88));
-
             for (int i = 0; i < count; i++)
             {
                 string mark = rented[i] ? "так" : "ні";
                 Console.WriteLine($"{ids[i],4} {addresses[i],-24} {rooms[i],5} {areas[i],7:F1} {floors[i],4} {prices[i],11:F2} {dates[i],12:dd.MM.yyyy} {mark,7} {districts[i],6}");
             }
             Console.WriteLine(new string('-', 88));
+            double avgSqmPrice = CalculateAveragePricePerSqm(prices, areas, count);
             Console.WriteLine($"Записів: {count}.");
+            Console.WriteLine($"Середня ціна за квадратний метр: {avgSqmPrice:F2} грн/м².");
         }
-
+        static void FindMaxListing(double[] prices, int count, out double maxPrice, out int maxIndex)
+        {
+            if (count <= 0) { maxPrice = 0; maxIndex = -1; return; }
+            maxPrice = prices[0];
+            maxIndex = 0;
+            for (int i = 1; i < count; i++)
+                if (prices[i] > maxPrice) { maxPrice = prices[i]; maxIndex = i; }
+        }
+        static void ShowRentStatistics(int[] ids, string[] addresses, double[] prices, double[] areas, int count)
+        {
+            Console.WriteLine("=== Статистика оголошень ===");
+            if (count == 0) { Console.WriteLine("Записів поки немає."); return; }
+            FindMaxListing(prices, count, out double maxPrice, out int maxIdx);
+            double avgSqm = CalculateAveragePricePerSqm(prices, areas, count);
+            Console.WriteLine($"Усього оголошень: {count}");
+            Console.WriteLine($"Середня ціна за квадратний метр: {avgSqm:F2} грн/м²");
+            Console.WriteLine($"Найдорожче житло: №{ids[maxIdx]} ({addresses[maxIdx]}) — {maxPrice:F2} грн/міс.");
+        }
         static void ShowAbout()
         {
             Console.WriteLine("=== Довідка про застосунок ===");
             Console.WriteLine("Тема №27: Оренда житла\nСутності: Користувач, Оголошення (головна), Район (довідник).");
             Console.WriteLine("Поля головної сутності (9): код (int), адреса (string), кімнати (int), площа (double), поверх (int), ціна (double), дата (DateTime), здано (bool), код району (int).");
         }
-
         static void RunRentTabulation()
         {
             double fromArea = ReadDouble("Початкова площа (10–500 м²): ", 10, 500);
