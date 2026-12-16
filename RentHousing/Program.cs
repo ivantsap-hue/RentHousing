@@ -38,7 +38,7 @@ namespace RentHousing
                     case "2": AddListing(ids, addresses, rooms, areas, floors, prices, publishedDates, isRented, districtIds, ref count, ref nextId, Capacity); Pause(); break;
                     case "3": SearchListings(ids, addresses, rooms, areas, floors, prices, publishedDates, isRented, districtIds, count); Pause(); break;
                     case "4": EditListing(ids, addresses, rooms, areas, floors, prices, publishedDates, isRented, districtIds, count); Pause(); break;
-                    case "5": Console.WriteLine("Видалення готується."); Pause(); break;
+                    case "5": DeleteListing(ids, addresses, rooms, areas, floors, prices, publishedDates, isRented, districtIds, ref count); Pause(); break;
                     case "6": Console.WriteLine("Підсумки готуються."); Pause(); break;
                     case "7": SeedListings(ids, addresses, rooms, areas, floors, prices, publishedDates, isRented, districtIds, ref count, ref nextId, Capacity); Pause(); break;
                     case "8": ShowAbout(); Pause(); break;
@@ -132,46 +132,70 @@ namespace RentHousing
             return -1;
         }
 
+        static void DeleteListing(int[] ids, string[] addresses, int[] rooms, double[] areas, int[] floors,
+            double[] prices, DateTime[] dates, bool[] rented, int[] districts, ref int count)
+        {
+            if (count == 0) { Console.WriteLine("Сховище порожнє."); return; }
+
+            int id = ReadInt("Введіть номер (код) оголошення для видалення: ", 1, int.MaxValue);
+            int idx = FindIndexById(ids, count, id);
+            if (idx == -1) { Console.WriteLine($"Оголошення №{id} немає."); return; }
+
+            Console.Write($"Справді видалити оголошення №{id} ({addresses[idx]})? (так/ні): ");
+            if ((Console.ReadLine() ?? "").Trim().ToLower() != "так")
+            {
+                Console.WriteLine("Видалення скасовано.");
+                return;
+            }
+
+            for (int i = idx; i < count - 1; i++)
+            {
+                ids[i] = ids[i + 1];
+                addresses[i] = addresses[i + 1];
+                rooms[i] = rooms[i + 1];
+                areas[i] = areas[i + 1];
+                floors[i] = floors[i + 1];
+                prices[i] = prices[i + 1];
+                dates[i] = dates[i + 1];
+                rented[i] = rented[i + 1];
+                districts[i] = districts[i + 1];
+            }
+            count--;
+            Console.WriteLine($"Оголошення №{id} видалено. Лишилося записів: {count}.");
+        }
+
         static void EditListing(int[] ids, string[] addresses, int[] rooms, double[] areas, int[] floors,
             double[] prices, DateTime[] dates, bool[] rented, int[] districts, int count)
         {
             if (count == 0) { Console.WriteLine("Сховище порожнє."); return; }
-
             int id = ReadInt("Введіть номер (код) оголошення для зміни: ", 1, int.MaxValue);
             int idx = FindIndexById(ids, count, id);
             if (idx == -1) { Console.WriteLine($"Оголошення №{id} не знайдено."); return; }
 
             Console.WriteLine($"\nРедагування оголошення №{ids[idx]} (порожній Enter залишає без змін):");
-
             Console.Write($"Адреса [{addresses[idx]}]: ");
             string sAddr = (Console.ReadLine() ?? "").Trim();
             if (sAddr.Length >= 2) addresses[idx] = sAddr;
 
             Console.Write($"Кількість кімнат [{rooms[idx]}]: ");
-            string sRooms = (Console.ReadLine() ?? "").Trim();
-            if (int.TryParse(sRooms, out int newRooms) && newRooms >= 1 && newRooms <= 10) rooms[idx] = newRooms;
+            if (int.TryParse(Console.ReadLine(), out int newRooms) && newRooms >= 1 && newRooms <= 10) rooms[idx] = newRooms;
 
             Console.Write($"Площа, кв. м [{areas[idx]:F1}]: ");
-            string sArea = (Console.ReadLine() ?? "").Trim();
-            if (double.TryParse(sArea, out double newArea) && newArea >= 10 && newArea <= 1000) areas[idx] = newArea;
+            if (double.TryParse(Console.ReadLine(), out double newArea) && newArea >= 10 && newArea <= 1000) areas[idx] = newArea;
 
             Console.Write($"Поверх [{floors[idx]}]: ");
-            string sFloor = (Console.ReadLine() ?? "").Trim();
-            if (int.TryParse(sFloor, out int newFloor) && newFloor >= 1 && newFloor <= 50) floors[idx] = newFloor;
+            if (int.TryParse(Console.ReadLine(), out int newFloor) && newFloor >= 1 && newFloor <= 50) floors[idx] = newFloor;
 
             Console.Write($"Ціна за місяць, грн [{prices[idx]:F2}]: ");
-            string sPrice = (Console.ReadLine() ?? "").Trim();
-            if (double.TryParse(sPrice, out double newPrice) && newPrice >= 0 && newPrice <= 1000000) prices[idx] = newPrice;
+            if (double.TryParse(Console.ReadLine(), out double newPrice) && newPrice >= 0 && newPrice <= 1000000) prices[idx] = newPrice;
 
             string curRented = rented[idx] ? "так" : "ні";
             Console.Write($"Чи здано (так/ні) [{curRented}]: ");
             string sRent = (Console.ReadLine() ?? "").Trim().ToLower();
-            if (sRent == "так") rented[idx] = true;
-            else if (sRent == "ні") rented[idx] = false;
+            if (sRent == "так") rented[idx] = true; else if (sRent == "ні") rented[idx] = false;
 
             Console.Write($"Код району [{districts[idx]}]: ");
-            string sDist = (Console.ReadLine() ?? "").Trim();
-            if (int.TryParse(sDist, out int newDist) && newDist >= 1 && newDist <= 10) districts[idx] = newDist;
+            if (int.TryParse(Console.ReadLine(), out int newDist) && newDist >= 1 && newDist <= 10) districts[idx] = newDist;
 
             Console.WriteLine($"\nОголошення №{ids[idx]} оновлено.");
         }
@@ -183,20 +207,18 @@ namespace RentHousing
         }
 
         static void PrintRow(int i, int[] ids, string[] addresses, int[] rooms, double[] areas, int[] floors,
-            double[] prices, DateTime[] dates, bool[] rented, int[] districts)
+double[] prices, DateTime[] dates, bool[] rented, int[] districts)
         {
             string mark = rented[i] ? "так" : "ні";
             Console.WriteLine($"{ids[i],4} {addresses[i],-24} {rooms[i],5} {areas[i],7:F1} {floors[i],4} {prices[i],11:F2} {dates[i],12:dd.MM.yyyy} {mark,7} {districts[i],6}");
         }
-
         static void SearchListings(int[] ids, string[] addresses, int[] rooms, double[] areas, int[] floors,
-            double[] prices, DateTime[] dates, bool[] rented, int[] districts, int count)
+        double[] prices, DateTime[] dates, bool[] rented, int[] districts, int count)
         {
             if (count == 0) { Console.WriteLine("Сховище порожнє."); return; }
             Console.WriteLine("=== Пошук оголошень ===\n1 — за частиною адреси\n2 — за діапазоном місячної ціни");
             int mode = ReadInt("Оберіть режим (1 або 2): ", 1, 2);
             int found = 0;
-
             if (mode == 1)
             {
                 string query = ReadText("Частина адреси: ", 1);
