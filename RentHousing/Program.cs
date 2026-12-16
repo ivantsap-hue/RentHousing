@@ -57,16 +57,17 @@ namespace RentHousing
             return res;
         }
 
+        static string Fit(string val, int w)
+        {
+            if (val == null) val = "";
+            return val.Length <= w ? val.PadRight(w) : val.Substring(0, w - 1) + "…";
+        }
+
         static bool LooksLikeName(string v)
         {
             if (v.Length < 2) return false;
             int letters = 0;
-            for (int i = 0; i < v.Length; i++)
-            {
-                char c = v[i];
-                if (char.IsLetter(c)) letters++;
-                else if (c != ' ' && c != '-' && c != '\'') return false;
-            }
+            for (int i = 0; i < v.Length; i++) { char c = v[i]; if (char.IsLetter(c)) letters++; else if (c != ' ' && c != '-' && c != '\'') return false; }
             return letters >= 2;
         }
 
@@ -74,19 +75,14 @@ namespace RentHousing
         {
             if (v.Length < 3) return false;
             int letters = 0;
-            for (int i = 0; i < v.Length; i++)
-            {
-                char c = v[i];
-                if (char.IsLetter(c)) letters++;
-                else if (!char.IsDigit(c) && c != ' ' && c != '.' && c != ',' && c != '-' && c != '\'' && c != '/') return false;
-            }
+            for (int i = 0; i < v.Length; i++) { char c = v[i]; if (char.IsLetter(c)) letters++; else if (!char.IsDigit(c) && c != ' ' && c != '.' && c != ',' && c != '-' && c != '\'' && c != '/') return false; }
             return letters >= 2;
         }
 
         static void Pause() { Console.WriteLine("\nНатисніть клавішу..."); Console.ReadKey(true); Console.Clear(); }
         static int ReadInt(string p, int min, int max) { while (true) { Console.Write(p); if (int.TryParse(Normalize(Console.ReadLine()), out int v) && v >= min && v <= max) return v; Console.WriteLine($"Від {min} до {max}."); } }
         static double ReadDouble(string p, double min, double max) { while (true) { Console.Write(p); if (double.TryParse(Normalize(Console.ReadLine()), out double v) && v >= min && v <= max) return v; Console.WriteLine($"Від {min} до {max}."); } }
-        static string ReadAddress(string p) { while (true) { Console.Write(p); string v = Normalize(Console.ReadLine()); if (IsValidAddress(v) && v.Length <= 80) return v; Console.WriteLine("Некоректна адреса (мін. 2 літери, без спецсимволів)."); } }
+        static string ReadAddress(string p) { while (true) { Console.Write(p); string v = Normalize(Console.ReadLine()); if (IsValidAddress(v) && v.Length <= 80) return v; Console.WriteLine("Некоректна адреса."); } }
         static int DistIndex(int[] dIds, int dCnt, int id) { for (int i = 0; i < dCnt; i++) if (dIds[i] == id) return i; return -1; }
         static string DistName(int[] dIds, string[] dNames, int dCnt, int id) { int i = DistIndex(dIds, dCnt, id); return i >= 0 ? dNames[i] : "(невідомий)"; }
         static int FindById(int[] ids, int cnt, int id) { for (int i = 0; i < cnt; i++) if (ids[i] == id) return i; return -1; }
@@ -94,11 +90,11 @@ namespace RentHousing
         static void ManageDistricts(int[] dIds, string[] dNames, bool[] dAct, ref int dCnt, ref int nextD, int cap)
         {
             int op = ReadInt("1 — список | 2 — додати | 3 — вимкнути: ", 1, 3);
-            if (op == 1) { for (int i = 0; i < dCnt; i++) Console.WriteLine($"{dIds[i],3} {dNames[i],-22} {(dAct[i] ? "активний" : "вимкнений")}"); }
+            if (op == 1) { for (int i = 0; i < dCnt; i++) Console.WriteLine($"{dIds[i],3} {Fit(dNames[i], 22)} {(dAct[i] ? "активний" : "вимкнений")}"); }
             else if (op == 2 && dCnt < cap)
             {
                 Console.Write("Назва району: "); string name = Normalize(Console.ReadLine());
-                if (!LooksLikeName(name)) { Console.WriteLine("Лише літери, пробіл, дефіс, апостроф."); return; }
+                if (!LooksLikeName(name)) { Console.WriteLine("Некоректна назва."); return; }
                 for (int i = 0; i < dCnt; i++) if (dNames[i].Equals(name, StringComparison.OrdinalIgnoreCase)) { Console.WriteLine("Вже існує."); return; }
                 dIds[dCnt] = nextD++; dNames[dCnt] = name; dAct[dCnt] = true; dCnt++; Console.WriteLine("Додано.");
             }
@@ -115,7 +111,7 @@ namespace RentHousing
             for (int i = 0; i < dCnt; i++) if (dAct[i]) Console.WriteLine($"  {dIds[i]} — {dNames[i]}");
             int chosenD = ReadInt("Код району: ", 1, int.MaxValue);
             int dIdx = DistIndex(dIds, dCnt, chosenD);
-            if (dIdx == -1 || !dAct[dIdx]) { Console.WriteLine("Неактивний або неіснуючий район."); return; }
+            if (dIdx == -1 || !dAct[dIdx]) { Console.WriteLine("Неактивний район."); return; }
 
             ids[cnt] = nextId++; addr[cnt] = ReadAddress("Адреса: "); rm[cnt] = ReadInt("Кімнат: ", 1, 10);
             ar[cnt] = ReadDouble("Площа: ", 10, 1000); fl[cnt] = ReadInt("Поверх: ", 1, 50); pr[cnt] = ReadDouble("Ціна: ", 0, 1000000);
@@ -126,13 +122,16 @@ namespace RentHousing
         static void ShowListings(int[] ids, string[] addr, int[] rm, double[] ar, double[] pr, bool[] rn, int[] dId, int cnt, int[] dIds, string[] dNames, int dCnt)
         {
             if (cnt == 0) { Console.WriteLine("Порожньо."); return; }
-            for (int i = 0; i < cnt; i++) Console.WriteLine($"{ids[i],4} {addr[i],-24} {rm[i],5} {ar[i],7:F1} {pr[i],11:F2} {(rn[i] ? "так" : "ні"),6} {DistName(dIds, dNames, dCnt, dId[i]),-15}");
+            Console.WriteLine($"{"№",4} {Fit("Адреса", 24)} {"Кімн",5} {"Площа",7} {"Ціна, грн",11} {"Здано",6} {Fit("Район", 15)}\n" + new string('-', 78));
+            for (int i = 0; i < cnt; i++)
+                Console.WriteLine($"{ids[i],4} {Fit(addr[i], 24)} {rm[i],5} {ar[i],7:F1} {pr[i],11:F2} {(rn[i] ? "так" : "ні"),6} {Fit(DistName(dIds, dNames, dCnt, dId[i]), 15)}");
+            Console.WriteLine(new string('-', 78) + $"\nЗаписів: {cnt}.");
         }
 
         static void SearchListings(int[] ids, string[] addr, double[] pr, int[] dId, int cnt, int[] dIds, string[] dNames, int dCnt)
         {
             Console.Write("Запит: "); string q = Normalize(Console.ReadLine());
-            for (int i = 0; i < cnt; i++) if (addr[i].Contains(q)) Console.WriteLine($"{ids[i],4} {addr[i]} — {pr[i]:F2}");
+            for (int i = 0; i < cnt; i++) if (addr[i].Contains(q)) Console.WriteLine($"{ids[i],4} {Fit(addr[i], 24)} — {pr[i]:F2}");
         }
 
         static void EditListing(int[] ids, string[] addr, double[] pr, int cnt)
@@ -157,14 +156,12 @@ namespace RentHousing
         {
             double[,] grid = new double[dCnt, 4];
             for (int k = 0; k < cnt; k++) { int r = DistIndex(dIds, dCnt, dId[k]), c = rm[k] >= 4 ? 3 : rm[k] - 1; if (r >= 0) grid[r, c]++; }
-            for (int i = 0; i < dCnt; i++) Console.WriteLine($"{dNames[i],-16}{grid[i, 0],6}{grid[i, 1],6}{grid[i, 2],6}{grid[i, 3],6}");
+            for (int i = 0; i < dCnt; i++) Console.WriteLine($"{Fit(dNames[i], 16)}{grid[i, 0],6}{grid[i, 1],6}{grid[i, 2],6}{grid[i, 3],6}");
         }
-
         static void ShowSummary(int[] ids, double[] pr, double[] ar, int cnt)
         {
             if (cnt == 0) return; double sqm = 0;
-           
-for (int i = 0; i < cnt; i++) sqm += pr[i] / ar[i];
+            for (int i = 0; i < cnt; i++) sqm += pr[i] / ar[i];
             Console.WriteLine($"Сер. ціна/м²: {sqm / cnt:F2} грн");
         }
         static void SeedAll(int[] ids, string[] addr, int[] rm, double[] ar, int[] fl, double[] pr, DateTime[] dt, bool[] rn, int[] dId, ref int cnt, ref int nextId, int cap, int[] dIds, string[] dNames, bool[] dAct, ref int dCnt, ref int nextD, int dCap)
