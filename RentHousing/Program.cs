@@ -35,7 +35,10 @@ namespace RentHousing
                 switch (choice)
                 {
                     case "1": Console.WriteLine($"У сховищі зараз {count} записів."); Pause(); break;
-                    case "2": Console.WriteLine("Додавання оголошення готується."); Pause(); break;
+                    case "2":
+                        AddListing(ids, addresses, rooms, areas, floors, prices, publishedDates, isRented, districtIds, ref count, ref nextId, Capacity);
+                        Pause();
+                        break;
                     case "3": Console.WriteLine("Тестові дані готуються."); Pause(); break;
                     case "4": ShowAbout(); Pause(); break;
                     case "5": RunRentTabulation(); Pause(); break;
@@ -119,6 +122,41 @@ namespace RentHousing
                 if (input == "ні") return false;
                 Console.WriteLine("Введіть «так» або «ні».");
             }
+        }
+
+        static void AddListing(int[] ids, string[] addresses, int[] rooms, double[] areas, int[] floors,
+            double[] prices, DateTime[] dates, bool[] rented, int[] districts,
+            ref int count, ref int nextId, int capacity)
+        {
+            if (count == capacity)
+            {
+                Console.WriteLine("Сховище заповнене, видаліть щось зайве.");
+                return;
+            }
+
+            Console.WriteLine("=== Додавання нового оголошення ===");
+            string address = ReadText("Адреса (вулиця, будинок): ");
+            int roomCount = ReadInt("Кількість кімнат (1–10): ", 1, 10);
+            double area = ReadDouble("Площа, кв. м (10–1000): ", 10, 1000);
+            int floor = ReadInt("Поверх (1–50): ", 1, 50);
+            double price = ReadDouble("Ціна за місяць, грн (0–1000000): ", 0, 1000000);
+            DateTime pubDate = ReadDate("Дата публікації (дд.мм.рррр): ");
+            bool isRentedFlag = ReadBool("Чи здано житло (так/ні): ");
+            int districtId = ReadInt("Код району з довідника (1–10): ", 1, 10);
+
+            ids[count] = nextId;
+            addresses[count] = address;
+            rooms[count] = roomCount;
+            areas[count] = area;
+            floors[count] = floor;
+            prices[count] = price;
+            dates[count] = pubDate;
+            rented[count] = isRentedFlag;
+            districts[count] = districtId;
+
+            count++;
+            nextId++;
+            Console.WriteLine($"\nДодано оголошення №{ids[count - 1]}.");
         }
 
         static void ShowAbout()
