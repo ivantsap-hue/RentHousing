@@ -100,8 +100,24 @@ namespace RentHousing
         {
             Console.WriteLine("=== Кількість доступних квартир за районами та кімнатами ===");
 
-            int districts = 4;
-            int roomTypes = 3;
+            Console.Write("Введіть кількість районів (рядків, від 1 до 20): ");
+            if (!int.TryParse(Console.ReadLine(), out int districts) || districts <= 0 || districts > 20)
+            {
+                Console.WriteLine("Помилка: кількість районів має бути цілим числом від 1 до 20.");
+                return;
+            }
+
+            Console.Write("Введіть максимальну кількість кімнат (стовпців, від 1 до 10): ");
+            if (!int.TryParse(Console.ReadLine(), out int roomTypes) || roomTypes <= 0 || roomTypes > 10)
+            {
+                Console.WriteLine("Помилка: кількість кімнат має бути цілим числом від 1 до 10.");
+                return;
+            }
+
+            Console.WriteLine();
+
+            int[] colTotals = new int[roomTypes];
+            int grandTotal = 0;
 
             Console.Write($"{"Район / Кімнати",-18}");
             for (int room = 1; room <= roomTypes; room++)
@@ -109,7 +125,9 @@ namespace RentHousing
                 Console.Write($"{room + "-кімн.",10}");
             }
             Console.WriteLine($"{"Разом",12}");
-            Console.WriteLine(new string('-', 18 + roomTypes * 10 + 12));
+
+            int lineWidth = 18 + roomTypes * 10 + 12;
+            Console.WriteLine(new string('-', lineWidth));
 
             for (int d = 1; d <= districts; d++)
             {
@@ -120,11 +138,22 @@ namespace RentHousing
                 {
                     int adsCount = (d * 2 + r) % 7 + 1;
                     rowSum += adsCount;
+                    colTotals[r - 1] += adsCount;
                     Console.Write($"{adsCount,10}");
                 }
 
+                grandTotal += rowSum;
                 Console.WriteLine($"{rowSum,12}");
             }
+
+            Console.WriteLine(new string('-', lineWidth));
+
+            Console.Write($"{"Разом",-18}");
+            for (int r = 0; r < roomTypes; r++)
+            {
+                Console.Write($"{colTotals[r],10}");
+            }
+            Console.WriteLine($"{grandTotal,12}");
         }
     }
 }
