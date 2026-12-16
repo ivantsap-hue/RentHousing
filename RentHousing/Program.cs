@@ -20,7 +20,7 @@ namespace RentHousing
                 switch (choice)
                 {
                     case "1": ShowAbout(); Pause(); break;
-                    case "2": ShowRentTabulation(); Pause(); break;
+                    case "2": RunRentTabulation(); Pause(); break;
                     case "3": ShowDistrictsRoomsTable(); Pause(); break;
                     case "4": RunPricePerSqmCalculator(); Pause(); break;
                     case "0": running = false; Console.WriteLine("Роботу завершено. До побачення!"); break;
@@ -97,16 +97,16 @@ namespace RentHousing
             Console.WriteLine($"\nВартість 1 кв. м становить: {pricePerSqm:F2} грн/м²");
         }
 
-        static void ShowRentTabulation()
+        static void RunRentTabulation()
         {
             Console.WriteLine("=== Розрахунок вартості оренди залежно від площі ===");
-            Console.WriteLine("Формула: базова ставка 280 грн/кв.м + обслуговування (15 * sqrt(площа))\n");
+            PrintRentTabulation(25.0, 75.0, 5.5);
+        }
 
-            double fromArea = 25.0;
-            double toArea = 75.0;
-            double step = 5.5;
+        static void PrintRentTabulation(double fromArea, double toArea, double step)
+        {
             double ratePerSqm = 280.0;
-
+            Console.WriteLine("\nБазова ставка: 280 грн/кв.м + обслуговування (15 * sqrt(площа))\n");
             Console.WriteLine($"{"Площа, м²",12}{"Оренда, грн",16}{"Разом з утрим.",18}");
             Console.WriteLine(new string('-', 46));
 
